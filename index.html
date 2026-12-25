@@ -7,7 +7,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Obrolin Final v13 — Ringan, Cepat, Stabil &amp; Kompatibel Seluruh Android</title>
+  <title>Obrolin Final v18 — 1 Obrolan Global Penghubung &amp; 1 Obrolan Server per Server</title>
   <style>
     :root {
       --bg-app: #0b1120;
@@ -626,6 +626,50 @@
       }
     }
 
+  
+    /* === v18 POLISH: Scrollbars, Focus & Micro-interactions === */
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(148, 163, 184, 0.28) transparent;
+    }
+    *::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    *::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    *::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.28);
+      border-radius: 999px;
+    }
+    *::-webkit-scrollbar-thumb:hover {
+      background: rgba(56, 189, 248, 0.55);
+    }
+    button:focus-visible,
+    input:focus-visible,
+    textarea:focus-visible,
+    select:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    @keyframes msgFadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .msg-row {
+      animation: msgFadeIn 0.16s ease-out;
+    }
+    .msg-bubble {
+      cursor: pointer;
+    }
+    .msg-bubble:hover {
+      filter: brightness(1.04);
+    }
+    body.light-theme .msg-bubble:hover {
+      filter: brightness(0.97);
+    }
+
   </style>
 </head>
 <body class="font-normal">
@@ -793,8 +837,13 @@
 
         <div class="sidebar-scroll">
           <div>
-            <div class="nav-section-title"><span>Ruang Utama &amp; Bot</span></div>
+            <div class="nav-section-title"><span>Server (1 Obrolan Global Hub)</span></div>
             <div id="main-rooms-list" class="nav-list"></div>
+          </div>
+
+          <div>
+            <div class="nav-section-title"><span>Obrolan Server (1 / Server)</span></div>
+            <div id="server-chats-list" class="nav-list"></div>
           </div>
 
           <div>
@@ -985,7 +1034,7 @@
       <div class="modal-body">
         <div class="setting-card">
           <div style="font-size:0.86rem; line-height:1.5; color:var(--text-muted);">
-            Masukkan <strong style="color:var(--accent);">sandi 6 digit</strong> (kombinasi huruf &amp; angka) server tujuan tanpa perlu link apa pun.
+            Setiap server hanya memiliki <strong style="color:var(--accent);">1 kode 6 digit</strong> (huruf &amp; angka). Masukkan kode server tujuan untuk masuk.
           </div>
           <form id="server-gate-form" class="list-stack" style="margin-top:4px;">
             <div class="form-group">
@@ -1029,39 +1078,12 @@
             </div>
           </div>
           <div class="me-sub">
-            Bagikan sandi 6 digit ini agar pengguna lain bisa langsung masuk ke server ini tanpa link.
+            Server ini hanya memiliki 1 kode 6 digit unik. Bagikan kode ini agar pengguna lain bisa langsung masuk.
           </div>
         </div>
       </div>
     </div>
   </div>
-
-  <!-- VIP ACCESS GATE MODAL -->
-  <div id="vip-gate-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="vip-gate-title">
-    <div class="modal-card" style="max-width:440px;">
-      <div class="modal-header">
-        <strong id="vip-gate-title">⭐ Gerbang Server Khusus VIP</strong>
-        <button type="button" class="btn btn-sm" data-close-modal="vip-gate-modal">✕</button>
-      </div>
-      <div class="modal-body">
-        <div class="setting-card">
-          <div style="font-size:0.88rem; line-height:1.5; color:var(--text-muted);">
-            Ruang ini khusus untuk akun yang sudah terdaftar sebagai <strong style="color:var(--vip);">VIP</strong> atau <strong style="color:var(--owner);">Owner</strong>. Akun non-VIP yang memasukkan kode akan ditolak. Masukkan kode akses tahun berjalan dengan format
-            <code style="background:var(--bg-surface-3); padding:2px 6px; border-radius:4px; color:var(--accent);">Obrol[tahun diakses]</code>.
-          </div>
-          <form id="vip-gate-form" class="list-stack" style="margin-top:6px;">
-            <div class="form-group">
-              <label class="form-label" for="vip-code-input">Kode Akses VIP</label>
-              <input id="vip-code-input" type="text" placeholder="Obrol[tahun]" autocomplete="off" required />
-            </div>
-            <div id="vip-gate-error" style="display:none; color:#fca5a5; font-size:0.82rem;"></div>
-            <button type="submit" class="btn btn-primary" style="background:linear-gradient(135deg,#d97706,#b45309); border-color:#d97706;">
-              🔓 Buka Akses Server VIP
-            </button>
-          </form>
-        </div>
-      </div>
-    </div>
   </div>
 
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
@@ -1078,12 +1100,26 @@
       const MOVE_CANCEL_PX = 10;
 
       const ROOMS = [
-        { id: "global", name: "Obrolan Global", icon: "🌍", desc: "Ruang diskusi bersama", defaultCode: "G4m9R2" },
+        { id: "global", name: "Obrolan Global", icon: "🌍", desc: "1 Server Obrolan Global pusat penghubung seluruh server", isGlobalHub: true, defaultCode: "G4m9R2" },
         { id: "vip_lounge", name: "Server Khusus VIP", icon: "⭐", desc: "Ruang eksklusif VIP (khusus akun VIP/Owner)", vipOnly: true, defaultCode: "V8p3X7" },
         { id: "ai_assistant", name: "ObrolinAI", icon: "🤖", desc: "Asisten AI mandiri, kalkulator & konverter", defaultCode: "A2n7K5" },
         { id: "bot_perisai", name: "PerisaiBot", icon: "🛡️", desc: "Audit keamanan, anti-spam & pertahanan siber", defaultCode: "P6t4M9" },
         { id: "bot_pemburu", name: "PemburuBot", icon: "🐞", desc: "Pelacakan & tiket bug otomatis", defaultCode: "B9w2L4" }
       ];
+
+      function getServerChatId(roomId) {
+        return "srvchat_" + roomId;
+      }
+
+      const SERVER_CHATS = ROOMS.map((r) => ({
+        id: getServerChatId(r.id),
+        serverId: r.id,
+        name: "Obrolan Server • " + r.name,
+        shortName: r.name,
+        icon: "📡",
+        vipOnly: Boolean(r.vipOnly),
+        desc: "1 Obrolan Server khusus untuk server " + r.name + " (terhubung ke Obrolan Global)"
+      }));
 
       function generate6DigitCode() {
         const letters = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
@@ -1130,37 +1166,54 @@
         return {
           lockdown: false,
           alert: { active: false, message: "" },
-          vipAccounts: ["Nadia"],
+          vipAccounts: [],
           sanctions: {},
           serverCodes: buildDefaultServerCodes(),
-          onlineUsers: {
-            u_nadia: { id: "u_nadia", name: "Nadia", isOwner: false, lastSeen: now },
-            u_dimas: { id: "u_dimas", name: "Dimas", isOwner: false, lastSeen: now },
-            u_salsa: { id: "u_salsa", name: "Salsa", isOwner: false, lastSeen: now }
-          },
+          onlineUsers: {},
           dms: [],
           tickets: [],
           vipAuditLogs: [],
-          messages: {
-            global: [{ id: "m1", sender: "PerisaiBot", role: "bot", text: "Selamat datang di Obrolin Final v11! Terhubung otomatis ke Firebase Realtime Database dengan sandi 6 digit per server.", time: now - 40000 }],
-            vip_lounge: [{ id: "m_vip1", sender: "ObrolinAI", role: "ai", text: "⭐ Selamat datang di Server Khusus VIP! Akses dibatasi untuk VIP/Owner dengan sandi 6 digit server.", time: now - 35000 }],
-            ai_assistant: [{ id: "m2", sender: "ObrolinAI", role: "ai", text: "Halo! Saya ObrolinAI. Coba ketik: 'hitung (12 + 8) * 3', 'konversi 5 km ke m', 'bantuan', atau 'waktu sekarang'.", time: now - 30000 }],
-            bot_perisai: [{ id: "m3", sender: "PerisaiBot", role: "bot", text: "Sentinel AI aktif. Ketik 'status', 'scan', atau 'tips' untuk audit keamanan mandiri.", time: now - 20000 }],
-            bot_pemburu: [{ id: "m4", sender: "PemburuBot", role: "bot", text: "Kirim laporan bug di sini untuk tiket progres otomatis, atau ketik 'daftar tiket' untuk melihat semua tiket.", time: now - 10000 }]
-          }
+          messages: (() => {
+            const msgs = {
+              global: [{ id: "m1", sender: "PerisaiBot", role: "bot", text: "🌍 Obrolan Global (1 Server Hub): Menghubungkan seluruh server (Global, VIP, ObrolinAI, PerisaiBot, PemburuBot) dan tiap Obrolan Server.", time: now - 40000 }],
+              vip_lounge: [{ id: "m_vip1", sender: "ObrolinAI", role: "ai", text: "⭐ Selamat datang di Server Khusus VIP! Akses dibatasi untuk VIP/Owner dengan 1 kode 6 digit server.", time: now - 35000 }],
+              ai_assistant: [{ id: "m2", sender: "ObrolinAI", role: "ai", text: "Halo! Saya ObrolinAI. Coba ketik: 'hitung (12 + 8) * 3', 'konversi 5 km ke m', 'bantuan', atau 'waktu sekarang'.", time: now - 30000 }],
+              bot_perisai: [{ id: "m3", sender: "PerisaiBot", role: "bot", text: "Sentinel AI aktif. Ketik 'status', 'scan', atau 'tips' untuk audit keamanan mandiri.", time: now - 20000 }],
+              bot_pemburu: [{ id: "m4", sender: "PemburuBot", role: "bot", text: "Kirim laporan bug di sini untuk tiket progres otomatis, atau ketik 'daftar tiket' untuk melihat semua tiket.", time: now - 10000 }]
+            };
+            ROOMS.forEach((r, idx) => {
+              const sid = getServerChatId(r.id);
+              msgs[sid] = [{
+                id: "msrv_" + r.id,
+                sender: "PerisaiBot",
+                role: "bot",
+                text: `📡 Obrolan Server (${r.icon} ${r.name}): Ruang obrolan khusus 1 per server yang terhubung dengan Obrolan Global.`,
+                time: now - (5000 * (ROOMS.length - idx))
+              }];
+            });
+            return msgs;
+          })()
         };
       }
 
       function normalizeIncomingState(rawState) {
         const base = defaultState();
         if (!rawState || typeof rawState !== "object") return base;
-        const mergedCodes = { ...base.serverCodes };
-        if (rawState.serverCodes && typeof rawState.serverCodes === "object") {
-          Object.keys(rawState.serverCodes).forEach((k) => {
-            const val = String(rawState.serverCodes[k] || "").trim();
-            if (/^[A-Za-z0-9]{6}$/.test(val)) mergedCodes[k] = val;
-          });
-        }
+        const mergedCodes = {};
+        const usedCodes = new Set();
+        ROOMS.forEach((r) => {
+          const incoming = rawState.serverCodes && typeof rawState.serverCodes === "object"
+            ? String(rawState.serverCodes[r.id] || "").trim()
+            : "";
+          let chosen = (/^[A-Za-z0-9]{6}$/.test(incoming) && !usedCodes.has(incoming))
+            ? incoming
+            : r.defaultCode;
+          while (usedCodes.has(chosen)) {
+            chosen = generate6DigitCode();
+          }
+          usedCodes.add(chosen);
+          mergedCodes[r.id] = chosen;
+        });
         return {
           ...base,
           lockdown: Boolean(rawState.lockdown),
@@ -1172,7 +1225,15 @@
             : base.vipAccounts,
           sanctions: rawState.sanctions && typeof rawState.sanctions === "object" ? rawState.sanctions : {},
           serverCodes: mergedCodes,
-          onlineUsers: rawState.onlineUsers && typeof rawState.onlineUsers === "object" ? rawState.onlineUsers : base.onlineUsers,
+          onlineUsers: (() => {
+            const src = rawState.onlineUsers && typeof rawState.onlineUsers === "object" ? rawState.onlineUsers : {};
+            const cleaned = {};
+            const dummyIds = new Set(["u_nadia", "u_dimas", "u_salsa"]);
+            Object.keys(src).forEach((k) => {
+              if (!dummyIds.has(k) && src[k] && typeof src[k] === "object") cleaned[k] = src[k];
+            });
+            return cleaned;
+          })(),
           dms: Array.isArray(rawState.dms) ? rawState.dms.slice(0, 100) : [],
           tickets: Array.isArray(rawState.tickets) ? rawState.tickets.slice(0, 200) : [],
           vipAuditLogs: Array.isArray(rawState.vipAuditLogs) ? rawState.vipAuditLogs.slice(0, 100) : [],
@@ -1467,7 +1528,14 @@
         const vipBox = document.getElementById("intro-vip-list");
         if (!vipBox) return;
         vipBox.textContent = "";
-        const vips = Array.isArray(state.vipAccounts) && state.vipAccounts.length ? state.vipAccounts : ["Nadia"];
+        const vips = Array.isArray(state.vipAccounts) ? state.vipAccounts.filter((x) => String(x || "").trim().toLowerCase() !== "nadia") : [];
+        if (!vips.length) {
+          const empty = document.createElement("span");
+          empty.className = "me-sub";
+          empty.textContent = "Belum ada akun VIP terdaftar.";
+          vipBox.appendChild(empty);
+          return;
+        }
         vips.forEach((nm) => {
           const pill = document.createElement("span");
           pill.className = "person-pill vip";
@@ -1565,6 +1633,13 @@
         onlineList.textContent = "";
         const others = Object.values(state.onlineUsers || {}).filter((u) => u && u.name.toLowerCase() !== currentUser.name.toLowerCase());
         document.getElementById("online-users-count").textContent = String(others.length);
+        if (others.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "me-sub";
+          empty.style.padding = "4px 8px";
+          empty.textContent = "Belum ada pengguna lain online.";
+          onlineList.appendChild(empty);
+        }
         others.forEach((u) => {
           const sanc = getSanction(u.name);
           const btn = document.createElement("button");
@@ -1609,14 +1684,37 @@
           dmList.appendChild(btn);
         });
 
+        const srvChatList = document.getElementById("server-chats-list");
+        if (srvChatList) {
+          srvChatList.textContent = "";
+          SERVER_CHATS.forEach((sc) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "room-item" + (activeRoomId === sc.id ? " active" : "");
+            btn.dataset.roomId = sc.id;
+            const left = document.createElement("span");
+            left.className = "room-item-left";
+            left.textContent = sc.icon + " " + sc.shortName;
+            btn.appendChild(left);
+            const tag = document.createElement("span");
+            tag.className = "badge badge-bot";
+            tag.textContent = "SERVER";
+            btn.appendChild(tag);
+            srvChatList.appendChild(btn);
+          });
+        }
+
         const chips = document.getElementById("quick-chips-row");
         chips.textContent = "";
+        const isServerChatRoom = activeRoomId.startsWith("srvchat_");
         const preset = activeRoomId === "ai_assistant"
           ? ["bantuan", "hitung (12 + 8) * 3", "konversi 5 km ke m", "waktu sekarang"]
           : activeRoomId === "bot_perisai"
           ? ["status", "scan", "tips"]
           : activeRoomId === "bot_pemburu"
           ? ["daftar tiket", "Lapor bug tombol kirim"]
+          : isServerChatRoom
+          ? ["Halo obrolan server!", "Ke Obrolan Global", "Cek sandi server"]
           : ["Halo semua!", "@ai bantuan", "@perisai status"];
         preset.forEach((txt) => {
           const c = document.createElement("button");
@@ -1624,6 +1722,10 @@
           c.className = "chip-btn";
           c.textContent = txt;
           c.addEventListener("click", () => {
+            if (txt === "Ke Obrolan Global") {
+              openServerGateModal("global");
+              return;
+            }
             const inp = document.getElementById("message-input");
             inp.value = txt;
             inp.focus();
@@ -1633,7 +1735,10 @@
       }
 
       async function renderMessages() {
-        const meta = ROOMS.find((r) => r.id === activeRoomId) || (state.dms || []).find((d) => d.id === activeRoomId) || ROOMS[0];
+        const meta = ROOMS.find((r) => r.id === activeRoomId)
+          || SERVER_CHATS.find((s) => s.id === activeRoomId)
+          || (state.dms || []).find((d) => d.id === activeRoomId)
+          || ROOMS[0];
         document.getElementById("active-room-title").textContent = (meta.icon || "💬") + " " + meta.name;
         document.getElementById("active-room-subtitle").textContent = meta.desc || "Obrolan pribadi terenkripsi";
 
@@ -1906,7 +2011,7 @@
         }
 
         if (low.includes("vip")) {
-          return "⭐ Server Khusus VIP dapat diakses dengan memasukkan kode format Obrol[tahun diakses] (contoh tahun berjalan dihitung otomatis dari sistem).";
+          return "⭐ Server Khusus VIP hanya menggunakan 1 kode 6 digit server (huruf & angka) yang sama dengan aturan server lainnya, dan dibatasi khusus akun VIP/Owner.";
         }
         if (low.includes("aes") || low.includes("enkripsi") || low.includes("e2ee")) {
           return "🔒 Setiap pesan dienkripsi dengan AES-256-GCM (kunci turunan SHA-256 per ruang + IV acak 12 byte). Klik 🔓 Cipher di atas untuk melihat ciphertext.";
@@ -2001,7 +2106,12 @@
             openServerGateModal(targetRoom);
             return;
           }
-          activeRoomId = targetRoom;
+          const matchedSrvChat = SERVER_CHATS.find((sc) => sc.id === targetRoom);
+          if (matchedSrvChat) {
+            openServerGateModal(matchedSrvChat.serverId);
+            return;
+          }
+          activeRoomId = getServerChatId(targetRoom);
           document.getElementById("sidebar").classList.remove("open");
           document.getElementById("sidebar-backdrop").classList.remove("active");
           renderSidebar();
@@ -2069,6 +2179,13 @@
         msgInput.value = "";
         try {
           await pushMsg(activeRoomId, currentUser.name, currentUser.isOwner ? "owner" : "user", txt);
+          if (activeRoomId === "global") {
+            const otherServerChats = SERVER_CHATS.filter((sc) => sc.serverId !== "global");
+            otherServerChats.forEach((sc) => {
+              const snippet = txt.length > 90 ? txt.slice(0, 90) + "..." : txt;
+              pushMsg(sc.id, "GlobalHub", "bot", `🌍 [Dari Obrolan Global] ${currentUser.name}: ${snippet}`);
+            });
+          }
           if (activeRoomId === "ai_assistant" || /^@ai\s+/i.test(txt)) {
             const q = txt.replace(/^@ai\s+/i, "");
             setTimeout(() => pushMsg(activeRoomId, "ObrolinAI", "ai", aiReply(q)), 220);
@@ -2202,25 +2319,6 @@
         });
       });
 
-      function generate6DigitServerPass() {
-        const letters = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
-        const digits = "23456789";
-        const all = letters + digits;
-        const arr = new Uint32Array(6);
-        if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(arr);
-        else for (let i = 0; i < 6; i++) arr[i] = Math.floor(Math.random() * 1e9);
-        const chars = [
-          letters[arr[0] % letters.length],
-          digits[arr[1] % digits.length]
-        ];
-        for (let i = 2; i < 6; i++) chars.push(all[arr[i] % all.length]);
-        for (let i = chars.length - 1; i > 0; i--) {
-          const j = arr[i] % (i + 1);
-          const tmp = chars[i]; chars[i] = chars[j]; chars[j] = tmp;
-        }
-        return chars.join("");
-      }
-
       function openServerGateModal(preselectRoomId = "") {
         const sel = document.getElementById("server-gate-select");
         const inp = document.getElementById("server-gate-code-input");
@@ -2246,7 +2344,9 @@
       }
 
       function openRoomSettingsModal(roomId = activeRoomId) {
-        const meta = ROOMS.find((r) => r.id === roomId) || ROOMS[0];
+        const scObj = SERVER_CHATS.find((s) => s.id === roomId);
+        const resolvedId = scObj ? scObj.serverId : roomId;
+        const meta = ROOMS.find((r) => r.id === resolvedId) || ROOMS[0];
         const code = getServerCode(meta.id);
         const nameEl = document.getElementById("room-settings-name");
         const descEl = document.getElementById("room-settings-desc");
@@ -2286,7 +2386,9 @@
           return;
         }
         const rid = e.currentTarget.dataset.targetRoom || activeRoomId;
-        const fresh = generate6DigitCode();
+        const otherCodes = new Set(ROOMS.filter((r) => r.id !== rid).map((r) => getServerCode(r.id)));
+        let fresh = generate6DigitCode();
+        while (otherCodes.has(fresh)) fresh = generate6DigitCode();
         state.serverCodes[rid] = fresh;
         saveState(true);
         openRoomSettingsModal(rid);
@@ -2500,5 +2602,77 @@
       }
     })();
   </script>
+
+  <script>
+    (function () {
+      "use strict";
+
+      function showPolishToast(msg) {
+        const box = document.getElementById("toast-container");
+        if (!box) return;
+        const el = document.createElement("div");
+        el.className = "toast-item";
+        el.textContent = msg;
+        box.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = "0";
+          setTimeout(() => el.remove(), 220);
+        }, 2000);
+      }
+
+      // 1. Shortcut Ctrl/Cmd + K untuk fokus ke pencarian pesan
+      document.addEventListener("keydown", (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+          const searchEl = document.getElementById("message-search-input");
+          if (searchEl) {
+            e.preventDefault();
+            searchEl.focus();
+            searchEl.select();
+          }
+        }
+      });
+
+      // 2. Double-click gelembung pesan untuk salin teks cepat
+      const msgList = document.getElementById("messages-list");
+      if (msgList) {
+        msgList.addEventListener("dblclick", (e) => {
+          const bubble = e.target.closest(".msg-bubble");
+          if (!bubble) return;
+          const text = (bubble.innerText || bubble.textContent || "").trim();
+          if (!text || !navigator.clipboard) return;
+          navigator.clipboard.writeText(text).then(() => {
+            showPolishToast("📋 Pesan disalin ke clipboard.");
+          }).catch(() => {});
+        });
+      }
+
+      // 3. Autosave draf ketikan agar tidak hilang saat refresh tidak sengaja
+      const inputEl = document.getElementById("message-input");
+      const draftKey = "obrolin_v18_draft";
+      if (inputEl) {
+        try {
+          const saved = sessionStorage.getItem(draftKey);
+          if (saved && !inputEl.value) {
+            inputEl.value = saved;
+          }
+        } catch (_e) {}
+
+        inputEl.addEventListener("input", () => {
+          try {
+            if (inputEl.value) sessionStorage.setItem(draftKey, inputEl.value);
+            else sessionStorage.removeItem(draftKey);
+          } catch (_e) {}
+        });
+
+        const formEl = document.getElementById("message-form");
+        if (formEl) {
+          formEl.addEventListener("submit", () => {
+            try { sessionStorage.removeItem(draftKey); } catch (_e) {}
+          });
+        }
+      }
+    })();
+  </script>
+
 </body>
 </html>

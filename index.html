@@ -1517,6 +1517,7 @@
                   🔒 E2EE AES-256
                 </button>
                 <span id="sentinel-status-badge" class="badge badge-sentinel">🛡️ Sentinel ON</span>
+                <span id="cloud-status-badge" class="badge badge-bot" title="Status Koneksi Firebase Realtime Database">🟡 Menghubungkan...</span>
               </div>
               <div id="active-room-subtitle" class="room-subtitle">Ruang diskusi bersama lintas negara</div>
             </div>
@@ -2179,7 +2180,9 @@
           // ignore storage quota errors
         }
         if (broadcast && window.__OBROLIN_CLOUD__ && window.__OBROLIN_CLOUD__.enabled) {
-          window.__OBROLIN_CLOUD__.syncGlobalState(state).catch(() => {});
+          window.__OBROLIN_CLOUD__.syncGlobalState(state).catch((err) => {
+            console.error("Obrolin RTDB syncGlobalState error:", err);
+          });
         }
         if (broadcast && channel) {
           try {
@@ -2541,7 +2544,11 @@
         if (shouldSave) {
           saveState(true);
           if (window.__OBROLIN_CLOUD__ && window.__OBROLIN_CLOUD__.enabled) {
-            window.__OBROLIN_CLOUD__.pushMessage(roomId, stored).catch(() => {});
+            window.__OBROLIN_CLOUD__.pushMessage(roomId, stored).catch((err) => {
+              console.error("Obrolin RTDB push error:", err);
+              updateCloudBadge("error", "Gagal kirim pesan: " + (err && err.message ? err.message : "cek Rules/jaringan"));
+              showToast("⚠️ Gagal kirim ke server real-time: cek koneksi atau Rules Firebase.");
+            });
           }
         }
         if (activeRoomId === roomId) {
@@ -4044,6 +4051,29 @@
       populateCountrySelects();
       bindEvents();
 
+      function updateCloudBadge(status, detail) {
+        const badge = document.getElementById("cloud-status-badge");
+        if (!badge) return;
+        if (status === "online") {
+          badge.textContent = "🟢 Live";
+          badge.className = "badge badge-e2ee";
+          badge.title = "Terhubung real-time ke Firebase Realtime Database";
+        } else if (status === "offline") {
+          badge.textContent = "🟠 Reconnecting";
+          badge.className = "badge badge-vip";
+          badge.title = detail || "Mencoba menghubungkan ulang...";
+        } else if (status === "error") {
+          badge.textContent = "🔴 Error DB";
+          badge.className = "badge badge-overdrive";
+          badge.title = detail || "Gagal membaca/menulis Realtime Database";
+        } else {
+          badge.textContent = "🟡 Menghubungkan...";
+          badge.className = "badge badge-bot";
+          badge.title = detail || "Memuat modul Firebase...";
+        }
+      }
+      window.__OBROLIN_SET_CLOUD_STATUS__ = updateCloudBadge;
+
       let cloudSubscribed = false;
       function attachCloudSubscriptions() {
         if (cloudSubscribed) return;
@@ -4161,15 +4191,32 @@
         });
       },
       subscribe(onRemoteMeta, onRemoteMessages) {
+        const setStatus = (s, d) => {
+          if (typeof window.__OBROLIN_SET_CLOUD_STATUS__ === "function") {
+            window.__OBROLIN_SET_CLOUD_STATUS__(s, d);
+          }
+        };
+        onValue(ref(db, ".info/connected"), (snap) => {
+          if (snap.val() === true) {
+            setStatus("online");
+          } else {
+            setStatus("offline", "Koneksi Firebase terputus, mencoba ulang...");
+          }
+        }, (err) => {
+          console.error("Obrolin RTDB connected info error:", err);
+          setStatus("error", err && err.message ? err.message : "Error status koneksi");
+        });
         onValue(ref(db, "obrolin_v2_live/meta"), (snap) => {
           if (snap.exists()) onRemoteMeta(snap.val());
         }, (err) => {
           console.error("Obrolin RTDB meta read error:", err);
+          setStatus("error", "Meta read error: " + (err && err.message ? err.message : "izin ditolak"));
         });
         onValue(msgRootRef, (snap) => {
           if (snap.exists()) onRemoteMessages(snap.val());
         }, (err) => {
           console.error("Obrolin RTDB messages read error:", err);
+          setStatus("error", "Messages read error: " + (err && err.message ? err.message : "izin ditolak"));
         });
       }
     };

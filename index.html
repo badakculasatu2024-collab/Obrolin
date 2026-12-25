@@ -2,8 +2,12 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Obrolin Final v11 — Terpadu, Sinkron Otomatis Firebase Realtime, Stabilitas Maksimal</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Obrolin Final v13 — Ringan, Cepat, Stabil &amp; Kompatibel Seluruh Android</title>
   <style>
     :root {
       --bg-app: #0b1120;
@@ -469,12 +473,245 @@
       .search-input-wrap input { width: 120px; }
       .msg-row { max-width: 92%; }
     }
+
+    /* === ANDROID & UNIVERSAL MOBILE OPTIMIZATIONS === */
+    html, body {
+      height: 100%;
+      height: 100dvh;
+      overscroll-behavior-y: none;
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
+    }
+    .messages-container, .sidebar-scroll, .modal-body, .intro-card {
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+    }
+    input, select, textarea {
+      font-size: 16px !important; /* Mencegah auto-zoom di Android Chrome / WebView */
+      min-height: 44px;
+    }
+    .btn, .room-item, .tab-btn, .chip-btn {
+      min-height: 42px;
+    }
+    .search-input-wrap input {
+      font-size: 14px !important;
+      min-height: 38px;
+    }
+
+    /* === INTRO / SEBELUM LOGIN SCREEN === */
+    .intro-card {
+      width: 100%;
+      max-width: 680px;
+      max-height: calc(100dvh - 32px - var(--safe-top) - var(--safe-bottom));
+      overflow-y: auto;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .intro-hero {
+      background: linear-gradient(135deg, rgba(2, 132, 199, 0.22), rgba(168, 85, 247, 0.18));
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .intro-hero p {
+      font-size: 0.9rem;
+      line-height: 1.55;
+      color: var(--text-main);
+    }
+    .intro-section {
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .intro-section-title {
+      font-size: 0.92rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--accent);
+    }
+    .intro-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 8px;
+    }
+    .intro-feature {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 0.82rem;
+      line-height: 1.45;
+    }
+    .intro-feature strong {
+      display: block;
+      margin-bottom: 3px;
+      color: var(--text-main);
+      font-size: 0.85rem;
+    }
+    .intro-feature span { color: var(--text-muted); }
+    .intro-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-left: 18px;
+      font-size: 0.84rem;
+      line-height: 1.5;
+      color: var(--text-muted);
+    }
+    .intro-steps strong { color: var(--text-main); }
+    .vip-owner-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .person-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+    .person-pill.owner { border-color: rgba(168, 85, 247, 0.5); color: #e9d5ff; background: var(--owner-soft); }
+    .person-pill.vip { border-color: rgba(245, 158, 11, 0.5); color: #fde68a; background: var(--vip-soft); }
+    body.light-theme .person-pill.owner { color: #6b21a8; }
+    body.light-theme .person-pill.vip { color: #b45309; }
+    .intro-actions {
+      position: sticky;
+      bottom: -22px;
+      background: var(--bg-surface);
+      padding: 12px 0 6px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+
+    /* === PERFORMANCE & STABILITY OPTIMIZATIONS (v13) === */
+    .messages-container {
+      contain: layout style;
+      will-change: scroll-position;
+    }
+    .msg-row {
+      content-visibility: auto;
+      contain-intrinsic-size: 0 72px;
+    }
+    .sidebar, .modal-card, .owner-action-sheet {
+      will-change: transform;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
   </style>
 </head>
 <body class="font-normal">
 
+  <!-- INTRO / PANDUAN SEBELUM LOGIN -->
+  <section id="intro-screen" class="screen-overlay active" aria-label="Selamat datang di Obrolin">
+    <div class="intro-card">
+      <div class="brand-row">
+        <div class="brand-left">
+          <div class="brand-logo">O</div>
+          <div>
+            <div class="brand-title">Obrolin</div>
+            <div class="brand-sub">Aplikasi Obrolan Real-Time Aman &amp; Ringan untuk Android</div>
+          </div>
+        </div>
+        <span class="badge badge-e2ee">📱 Android Ready</span>
+      </div>
+
+      <div class="intro-hero">
+        <strong style="font-size:0.96rem;">Apa itu Obrolin?</strong>
+        <p>
+          <strong>Obrolin</strong> adalah aplikasi obrolan web ringan yang bisa langsung dijalankan di seluruh perangkat Android (Chrome, Firefox, Edge, maupun browser bawaan) tanpa instalasi rumit. Semua pesan terenkripsi <strong>AES-256-GCM</strong> dan tersinkron otomatis ke <strong>Firebase Realtime Database</strong>.
+        </p>
+      </div>
+
+      <div class="intro-section">
+        <div class="intro-section-title">✨ Fasilitas Obrolin</div>
+        <div class="intro-grid">
+          <div class="intro-feature">
+            <strong>🌍 Obrolan Global &amp; DM</strong>
+            <span>Ngobrol bareng di ruang publik atau buka pesan pribadi (DM) dengan pengguna online.</span>
+          </div>
+          <div class="intro-feature">
+            <strong>🔒 Enkripsi AES-256-GCM</strong>
+            <span>Pesan dienkripsi otomatis per ruang dan ciphertext dapat dilihat lewat tombol Cipher.</span>
+          </div>
+          <div class="intro-feature">
+            <strong>🤖 ObrolinAI Mandiri</strong>
+            <span>Asisten pintar untuk hitung cepat, konversi satuan, hitung kata, dan info waktu.</span>
+          </div>
+          <div class="intro-feature">
+            <strong>🛡️ PerisaiBot &amp; PemburuBot</strong>
+            <span>Audit keamanan, anti-spam, serta pelaporan bug otomatis dengan progres tiket.</span>
+          </div>
+          <div class="intro-feature">
+            <strong>⭐ Server Khusus VIP</strong>
+            <span>Ruang eksklusif khusus akun VIP &amp; Owner dengan log keamanan percobaan masuk.</span>
+          </div>
+          <div class="intro-feature">
+            <strong>☁️ Sinkron Firebase Real-Time</strong>
+            <span>Terhubung otomatis antar-perangkat dengan status koneksi Live / Offline Cache.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="intro-section">
+        <div class="intro-section-title">📖 Cara Menggunakan Obrolin</div>
+        <ol class="intro-steps">
+          <li><strong>Masuk ke Akun:</strong> Tekan tombol <em>Lanjut ke Halaman Login</em>, lalu pilih tab <strong>Tamu</strong>, <strong>Username</strong>, atau <strong>Owner</strong>.</li>
+          <li><strong>Samakan Kode Kanal Online:</strong> Buka <strong>⚙️ Pengaturan</strong> di menu samping untuk memastikan <em>Kode Kanal Online</em> sama antar-perangkat agar pesan tersinkron.</li>
+          <li><strong>Pilih Ruang / Server:</strong> Ketuk ikon menu <strong>☰</strong> di kiri atas pada layar Android, lalu pilih ruang seperti <em>Obrolan Global</em>, <em>ObrolinAI</em>, <em>PerisaiBot</em>, atau <em>PemburuBot</em>.</li>
+          <li><strong>Sandi 6 Digit Server:</strong> Setiap server punya sandi 6 digit (huruf &amp; angka) yang bisa dilihat di tombol <strong>⚙️ Server</strong> dan dimasukkan lewat <strong>🔑 Masuk Sandi</strong>.</li>
+          <li><strong>Kirim Pesan &amp; DM:</strong> Ketik pesan di kotak bawah lalu tekan <strong>Kirim</strong>. Ketuk nama di daftar <em>Pengguna Online</em> untuk DM (Owner dapat <em>tekan &amp; tahan</em> untuk menu moderasi).</li>
+        </ol>
+      </div>
+
+      <div class="intro-section">
+        <div class="intro-section-title">👑 Daftar Owner &amp; VIP Resmi</div>
+        <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:2px;">Owner Utama:</div>
+        <div id="intro-owner-list" class="vip-owner-list">
+          <span class="person-pill owner">👑 Devlin (Owner)</span>
+        </div>
+        <div style="font-size:0.8rem; color:var(--text-muted); margin-top:6px; margin-bottom:2px;">Daftar Akun VIP:</div>
+        <div id="intro-vip-list" class="vip-owner-list"></div>
+      </div>
+
+      <div class="intro-actions">
+        <button type="button" id="btn-go-login" class="btn btn-primary" style="flex:1; min-height:46px; font-size:0.95rem;">
+          🚀 Lanjut ke Halaman Login
+        </button>
+      </div>
+    </div>
+  </section>
+
   <!-- LOGIN SCREEN -->
-  <section id="login-screen" class="screen-overlay active" aria-label="Masuk ke Obrolin">
+  <section id="login-screen" class="screen-overlay" aria-label="Masuk ke Obrolin">
     <div class="auth-card">
       <div class="brand-row">
         <div class="brand-left">
@@ -492,6 +729,7 @@
         <div style="margin-top:4px;">Hanya akun Owner yang dapat masuk saat ini.</div>
       </div>
 
+      <button type="button" id="btn-back-intro" class="btn btn-sm" style="align-self:flex-start;">← Lihat Info, Cara Pakai &amp; List Owner/VIP</button>
       <div class="tabs-bar" role="tablist">
         <button type="button" class="tab-btn active" data-login-tab="guest">Tamu</button>
         <button type="button" class="tab-btn" data-login-tab="user">Username</button>
@@ -1045,10 +1283,14 @@
         if (typeof fetch !== "function" || firebasePullInFlight) return;
         firebasePullInFlight = true;
         try {
+          const ctrl = typeof AbortController === "function" ? new AbortController() : null;
+          const timer = ctrl ? setTimeout(() => ctrl.abort(), 6000) : null;
           const res = await fetch(getFirebaseRoomUrl(onlineChannelCode), {
             method: "GET",
-            cache: "no-store"
+            cache: "no-store",
+            signal: ctrl ? ctrl.signal : undefined
           });
+          if (timer) clearTimeout(timer);
           if (!res.ok) {
             setSyncStatus("offline");
             return;
@@ -1060,7 +1302,7 @@
           const normalized = normalizeIncomingState(remote);
           const localRev = Number(state.rev) || 0;
           const remoteRev = Number(normalized.rev) || 0;
-          if (remoteRev > localRev || JSON.stringify(normalized.messages) !== JSON.stringify(state.messages)) {
+          if (remoteRev > localRev) {
             state = normalized;
             storageSet(STORAGE_KEY, JSON.stringify(state));
             enforceGuards();
@@ -1153,8 +1395,13 @@
         if (firebaseSyncTimer) clearInterval(firebaseSyncTimer);
         firebaseSyncTimer = setInterval(() => {
           if (!document.hidden) pullStateFromFirebase(false);
-        }, 3500);
+        }, 6000);
       }
+
+      // In-memory cache for decrypted messages & room keys (keeps scrolling & polling super light)
+      const roomKeyCache = new Map();
+      const decryptCache = new Map();
+      const MAX_DECRYPT_CACHE = 400;
 
       // AES-256-GCM Encryption
       function bytesToB64(bytes) {
@@ -1169,9 +1416,12 @@
         return out;
       }
       async function getRoomKey(roomId) {
+        if (roomKeyCache.has(roomId)) return roomKeyCache.get(roomId);
         const raw = new TextEncoder().encode("OBROLIN_UNIFIED_E2EE::" + roomId);
         const hash = await crypto.subtle.digest("SHA-256", raw);
-        return crypto.subtle.importKey("raw", hash, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
+        const key = await crypto.subtle.importKey("raw", hash, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
+        roomKeyCache.set(roomId, key);
+        return key;
       }
       async function encryptText(plain, roomId) {
         if (window.crypto && crypto.subtle) {
@@ -1188,14 +1438,21 @@
         if (typeof msg.text === "string" && !msg.cipher) return msg.text;
         const c = msg.cipher;
         if (!c) return "";
+        const cacheKey = roomId + "::" + (msg.id || c.iv + ":" + c.ct.slice(0, 16));
+        if (decryptCache.has(cacheKey)) return decryptCache.get(cacheKey);
+        let result = "";
         if (c.alg === "AES-256-GCM" && window.crypto && crypto.subtle) {
           try {
             const key = await getRoomKey(roomId);
             const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64ToBytes(c.iv) }, key, b64ToBytes(c.ct));
-            return new TextDecoder().decode(pt);
-          } catch (_e) { return "[Dekripsi gagal]"; }
+            result = new TextDecoder().decode(pt);
+          } catch (_e) { result = "[Dekripsi gagal]"; }
+        } else {
+          try { result = decodeURIComponent(escape(atob(c.ct))); } catch (_e) { result = "[Pesan]"; }
         }
-        try { return decodeURIComponent(escape(atob(c.ct))); } catch (_e) { return "[Pesan]"; }
+        if (decryptCache.size > MAX_DECRYPT_CACHE) decryptCache.clear();
+        decryptCache.set(cacheKey, result);
+        return result;
       }
 
       function isVip(name) {
@@ -1206,9 +1463,25 @@
         return (state.sanctions || {})[String(name || "").toLowerCase()] || null;
       }
 
+      function renderIntroPeople() {
+        const vipBox = document.getElementById("intro-vip-list");
+        if (!vipBox) return;
+        vipBox.textContent = "";
+        const vips = Array.isArray(state.vipAccounts) && state.vipAccounts.length ? state.vipAccounts : ["Nadia"];
+        vips.forEach((nm) => {
+          const pill = document.createElement("span");
+          pill.className = "person-pill vip";
+          pill.textContent = "⭐ " + nm + " (VIP)";
+          vipBox.appendChild(pill);
+        });
+      }
+
       function showScreen(name) {
+        const introEl = document.getElementById("intro-screen");
+        if (introEl) introEl.classList.toggle("active", name === "intro");
         document.getElementById("login-screen").classList.toggle("active", name === "login");
         document.getElementById("app-shell").classList.toggle("active", name === "app");
+        if (name === "intro") renderIntroPeople();
       }
 
       function syncAlertUi() {
@@ -1380,6 +1653,7 @@
           return;
         }
 
+        const frag = document.createDocumentFragment();
         filtered.forEach(({ m, plain }) => {
           const isOwn = currentUser && m.sender === currentUser.name;
           const row = document.createElement("div");
@@ -1432,8 +1706,9 @@
 
           wrap.append(top, bubble);
           row.append(av, wrap);
-          container.appendChild(row);
+          frag.appendChild(row);
         });
+        container.appendChild(frag);
         container.scrollTop = container.scrollHeight;
       }
 
@@ -1841,9 +2116,11 @@
         showCipher = !showCipher;
         renderMessages();
       });
+      let searchDebounceTimer = null;
       document.getElementById("search-input").addEventListener("input", (e) => {
         searchQuery = e.target.value.trim();
-        renderMessages();
+        if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
+        searchDebounceTimer = setTimeout(() => renderMessages(), 160);
       });
       document.getElementById("open-add-dm-btn").addEventListener("click", () => {
         const name = prompt("Masukkan nama pengguna untuk DM:");
@@ -2204,7 +2481,13 @@
       });
       window.addEventListener("offline", () => setSyncStatus("offline"));
 
+      const goLoginBtn = document.getElementById("btn-go-login");
+      if (goLoginBtn) goLoginBtn.addEventListener("click", () => showScreen("login"));
+      const backIntroBtn = document.getElementById("btn-back-intro");
+      if (backIntroBtn) backIntroBtn.addEventListener("click", () => showScreen("intro"));
+
       // Boot
+      renderIntroPeople();
       startCloudPolling();
       enforceGuards();
       if (currentUser) {
@@ -2213,7 +2496,7 @@
         renderSidebar();
         renderMessages();
       } else {
-        showScreen("login");
+        showScreen("intro");
       }
     })();
   </script>

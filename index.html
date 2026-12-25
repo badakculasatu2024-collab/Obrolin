@@ -1511,6 +1511,7 @@
         </div>
 
         <div class="sidebar-footer">
+          <button type="button" class="btn btn-owner" id="sidebar-owner-btn" style="display:none; grid-column: span 2;">👑 Panel Owner</button>
           <button type="button" class="btn" id="sidebar-bug-btn">🐞 Lapor Bug</button>
           <button type="button" class="btn" id="sidebar-settings-btn">⚙️ Pengaturan</button>
           <button type="button" class="btn btn-danger" id="logout-btn" style="grid-column: span 2;">Keluar</button>
@@ -2924,12 +2925,18 @@
 
       function openModal(id) {
         const el = document.getElementById(id);
-        if (el) el.classList.add("active");
+        if (el) {
+          el.classList.add("active");
+          el.style.display = "flex";
+        }
       }
 
       function closeModal(id) {
         const el = document.getElementById(id);
-        if (el) el.classList.remove("active");
+        if (el) {
+          el.classList.remove("active");
+          el.style.display = "";
+        }
       }
 
       function closeSidebarMobile() {
@@ -3014,6 +3021,8 @@
         document.getElementById("my-sub-info").textContent = `${country.flag} ${country.name} • ${currentUser.methodLabel}`;
 
         document.getElementById("header-owner-btn").style.display = currentUser.isOwner ? "inline-flex" : "none";
+        const sideOwnerBtn = document.getElementById("sidebar-owner-btn");
+        if (sideOwnerBtn) sideOwnerBtn.style.display = currentUser.isOwner ? "inline-flex" : "none";
         const isVip = !currentUser.isOwner && isVipAccount(prefs.profile.displayName || currentUser.baseName);
         document.getElementById("header-vip-btn").style.display = isVip ? "inline-flex" : "none";
 
@@ -3734,9 +3743,18 @@
           openModal("vip-modal");
         });
 
-        document.getElementById("header-owner-btn").addEventListener("click", () => {
+        const openOwnerHandler = () => {
+          if (!currentUser || !currentUser.isOwner) {
+            showToast("Akses Panel Owner hanya untuk akun Owner.");
+            return;
+          }
           renderOwnerPanel();
           openModal("owner-modal");
+        };
+        document.getElementById("header-owner-btn").addEventListener("click", openOwnerHandler);
+        document.getElementById("sidebar-owner-btn").addEventListener("click", () => {
+          closeSidebarMobile();
+          openOwnerHandler();
         });
 
         document.querySelectorAll("[data-close-modal]").forEach((btn) => {
@@ -3745,7 +3763,10 @@
 
         document.querySelectorAll(".modal-backdrop").forEach((backdrop) => {
           backdrop.addEventListener("click", (e) => {
-            if (e.target === backdrop) backdrop.classList.remove("active");
+            if (e.target === backdrop) {
+              backdrop.classList.remove("active");
+              backdrop.style.display = "";
+            }
           });
         });
 

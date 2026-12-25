@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Obrolin — Real-Time Secure Chat Hub</title>
+  <title>Obrolin — Real-Time Secure Chat Hub (v2.3)</title>
   <style>
     :root {
       --bg-app: #0b1120;
@@ -3303,7 +3303,8 @@
           : cleanRaw || ("Tamu_" + Math.floor(100 + Math.random() * 900));
 
         if (!isOwner) {
-          const sanction = state.sanctions[baseName.toLowerCase()];
+          const sMap = normalizeMapFromDb(state.sanctions);
+          const sanction = sMap[baseName.toLowerCase()];
           if (sanction && sanction.type === "banned") {
             showToast("🚫 Akun ini diban permanen oleh sistem keamanan.");
             return;
@@ -3350,28 +3351,37 @@
       // Owner & VIP Panel renderers
       function renderOwnerPanel() {
         if (!currentUser || !currentUser.isOwner) return;
-        const overdrive = Boolean(state.alert && state.alert.active);
-        const totalRooms = 5 + state.groups.length + state.dms.length;
-        const sanctionsEntries = Object.entries(state.sanctions || {});
+        const safeGroups = normalizeListFromDb(state.groups);
+        const safeDms = normalizeListFromDb(state.dms);
+        const safeVips = normalizeListFromDb(state.vipAccounts);
+        const safeSanctions = normalizeMapFromDb(state.sanctions);
+        const safeLockdown = state.lockdown || { active: false, reason: "" };
+        const safeAlert = state.alert || { active: false, message: "" };
+        const safeSentinel = state.sentinel || { enabled: true, sensitivity: "medium", logs: [] };
+        const safeLogs = normalizeListFromDb(safeSentinel.logs);
+
+        const overdrive = Boolean(safeAlert.active);
+        const totalRooms = 5 + safeGroups.length + safeDms.length;
+        const sanctionsEntries = Object.entries(safeSanctions);
 
         document.getElementById("owner-stat-rooms").textContent = String(totalRooms);
-        document.getElementById("owner-stat-vip").textContent = String(state.vipAccounts.length);
+        document.getElementById("owner-stat-vip").textContent = String(safeVips.length);
         document.getElementById("owner-stat-sanctions").textContent = String(sanctionsEntries.length);
         document.getElementById("owner-stat-botmode").textContent = overdrive ? "100% SIAGA" : "NORMAL";
 
         const lockBtn = document.getElementById("owner-toggle-lockdown-btn");
-        lockBtn.textContent = state.lockdown.active ? "Buka Lockdown" : "Aktifkan Lockdown";
-        document.getElementById("owner-lockdown-reason-input").value = state.lockdown.reason || "";
-        document.getElementById("owner-alert-msg-input").value = state.alert.message || "";
+        lockBtn.textContent = safeLockdown.active ? "Buka Lockdown" : "Aktifkan Lockdown";
+        document.getElementById("owner-lockdown-reason-input").value = safeLockdown.reason || "";
+        document.getElementById("owner-alert-msg-input").value = safeAlert.message || "";
 
         document.getElementById("owner-toggle-anon-btn").textContent = state.ownerAnon ? "Mode Anonim: ON" : "Mode Anonim: OFF";
-        document.getElementById("owner-toggle-sentinel-btn").textContent = state.sentinel.enabled ? "Sentinel: ON" : "Sentinel: OFF";
-        document.getElementById("owner-sentinel-sensitivity").value = state.sentinel.sensitivity || "medium";
+        document.getElementById("owner-toggle-sentinel-btn").textContent = safeSentinel.enabled ? "Sentinel: ON" : "Sentinel: OFF";
+        document.getElementById("owner-sentinel-sensitivity").value = safeSentinel.sensitivity || "medium";
 
         const vipListEl = document.getElementById("owner-vip-list");
-        vipListEl.innerHTML = state.vipAccounts.length === 0
+        vipListEl.innerHTML = safeVips.length === 0
           ? `<div class="me-sub">Belum ada akun VIP.</div>`
-          : state.vipAccounts.map((vName) => `
+          : safeVips.map((vName) => `
               <div class="list-item-row">
                 <span>⭐ <strong>${escapeHtml(vName)}</strong></span>
                 <button type="button" class="btn btn-sm btn-danger" data-revoke-vip="${escapeHtml(vName)}">Cabut VIP</button>
@@ -3381,33 +3391,36 @@
         const sancListEl = document.getElementById("owner-sanctions-list");
         sancListEl.innerHTML = sanctionsEntries.length === 0
           ? `<div class="me-sub">Tidak ada akun yang dibekukan atau diban.</div>`
-          : sanctionsEntries.map(([key, info]) => `
+          : sanctionsEntries.map(([key, info]) => {
+              const sType = info && info.type ? String(info.type) : "frozen";
+              return `
               <div class="list-item-row">
                 <div>
-                  <strong>${escapeHtml(key)}</strong> — <span class="badge ${info.type === "banned" ? "badge-overdrive" : "badge-vip"}">${escapeHtml(info.type.toUpperCase())}</span>
-                  <div class="me-sub">${escapeHtml(info.reason || "")}</div>
+                  <strong>${escapeHtml(key)}</strong> — <span class="badge ${sType === "banned" ? "badge-overdrive" : "badge-vip"}">${escapeHtml(sType.toUpperCase())}</span>
+                  <div class="me-sub">${escapeHtml(info && info.reason ? info.reason : "")}</div>
                 </div>
                 <button type="button" class="btn btn-sm" data-lift-sanction="${escapeHtml(key)}">Pulihkan</button>
               </div>
-            `).join("");
+            `;
+            }).join("");
 
         const logsEl = document.getElementById("owner-sentinel-logs");
-        logsEl.innerHTML = state.sentinel.logs.length === 0
+        logsEl.innerHTML = safeLogs.length === 0
           ? `<div class="me-sub">Belum ada keputusan Sentinel AI tercatat.</div>`
-          : state.sentinel.logs.map((l) => `
-              <div>[${escapeHtml(l.time)}] <strong>${escapeHtml(l.target)}</strong> • Skor ${l.score}/100 → <strong>${escapeHtml(l.action)}</strong> (${escapeHtml(l.reason)})</div>
+          : safeLogs.map((l) => `
+              <div>[${escapeHtml(l && l.time ? l.time : "-")}] <strong>${escapeHtml(l && l.target ? l.target : "-")}</strong> • Skor ${l && l.score != null ? l.score : 0}/100 → <strong>${escapeHtml(l && l.action ? l.action : "-")}</strong> (${escapeHtml(l && l.reason ? l.reason : "-")})</div>
             `).join("");
 
         const grpListEl = document.getElementById("owner-groups-list");
-        grpListEl.innerHTML = state.groups.length === 0
+        grpListEl.innerHTML = safeGroups.length === 0
           ? `<div class="me-sub">Belum ada grup dibuat.</div>`
-          : state.groups.map((g) => `
+          : safeGroups.map((g) => `
               <div class="list-item-row">
                 <div>
-                  <strong>${escapeHtml(g.name)}</strong> <span class="badge badge-owner">👻 Stealth Aktif</span>
-                  <div class="me-sub">Dibuat oleh: ${escapeHtml(g.createdBy || "-")}</div>
+                  <strong>${escapeHtml(g && g.name ? g.name : "Grup")}</strong> <span class="badge badge-owner">👻 Stealth Aktif</span>
+                  <div class="me-sub">Dibuat oleh: ${escapeHtml(g && g.createdBy ? g.createdBy : "-")}</div>
                 </div>
-                <button type="button" class="btn btn-sm btn-danger" data-delete-group="${escapeHtml(g.id)}">Hapus Grup</button>
+                <button type="button" class="btn btn-sm btn-danger" data-delete-group="${escapeHtml(g && g.id ? g.id : "")}">Hapus Grup</button>
               </div>
             `).join("");
       }
@@ -3546,9 +3559,10 @@
           }
         });
 
+        let isSendingMsg = false;
         msgForm.addEventListener("submit", async (e) => {
           e.preventDefault();
-          if (!currentUser) return;
+          if (!currentUser || isSendingMsg) return;
           const mySanction = getSanctionForUser(currentUser);
           if (mySanction && mySanction.type === "banned") {
             enforceSanctions();
@@ -3561,6 +3575,9 @@
           }
           const text = msgInput.value.trim();
           if (!text) return;
+          isSendingMsg = true;
+          const sendBtnEl = document.getElementById("send-btn");
+          if (sendBtnEl) sendBtnEl.disabled = true;
 
           const prefs = getUserPrefs();
           const senderName = getEffectiveSenderName();
@@ -3584,14 +3601,22 @@
             return;
           }
 
-          await appendMessage(roomAtSend, {
-            senderName,
-            senderRole,
-            countryCode: prefs.countryCode || "id",
-            text,
-            replyTo: replySnapshot
-          }, true);
-          playTone("msg");
+          try {
+            await appendMessage(roomAtSend, {
+              senderName,
+              senderRole,
+              countryCode: prefs.countryCode || "id",
+              text,
+              replyTo: replySnapshot
+            }, true);
+            playTone("msg");
+          } finally {
+            isSendingMsg = false;
+            if (sendBtnEl) {
+              const curSanc = getSanctionForUser(currentUser);
+              sendBtnEl.disabled = Boolean(curSanc && curSanc.type === "frozen");
+            }
+          }
 
           // Evaluate Sentinel AI
           const intercepted = await handleSentinelDecision(text, senderName, currentUser.accountKey, roomAtSend);
@@ -3748,8 +3773,13 @@
             showToast("Akses Panel Owner hanya untuk akun Owner.");
             return;
           }
-          renderOwnerPanel();
           openModal("owner-modal");
+          try {
+            renderOwnerPanel();
+          } catch (err) {
+            console.error("renderOwnerPanel error:", err);
+            showToast("⚠️ Sebagian data Panel Owner gagal dimuat, namun panel tetap dibuka.");
+          }
         };
         document.getElementById("header-owner-btn").addEventListener("click", openOwnerHandler);
         document.getElementById("sidebar-owner-btn").addEventListener("click", () => {
@@ -4215,7 +4245,24 @@
         if (channel) {
           channel.onmessage = (ev) => {
             if (ev.data && ev.data.type === "STATE_SYNC" && ev.data.payload) {
-              state = { ...defaultState(), ...ev.data.payload };
+              const p = ev.data.payload;
+              const base = defaultState();
+              state = {
+                ...base,
+                ...p,
+                lockdown: { ...base.lockdown, ...(p.lockdown || {}) },
+                alert: { ...base.alert, ...(p.alert || {}) },
+                sentinel: { ...base.sentinel, ...(p.sentinel || {}), logs: normalizeListFromDb(p.sentinel && p.sentinel.logs) },
+                roomKeyVersions: { ...base.roomKeyVersions, ...normalizeMapFromDb(p.roomKeyVersions) },
+                messages: { ...base.messages, ...(p.messages || {}) },
+                sanctions: normalizeMapFromDb(p.sanctions),
+                kickedRooms: normalizeMapFromDb(p.kickedRooms),
+                userSpamTracker: normalizeMapFromDb(p.userSpamTracker),
+                groups: normalizeListFromDb(p.groups),
+                dms: normalizeListFromDb(p.dms),
+                tickets: normalizeListFromDb(p.tickets),
+                vipAccounts: normalizeListFromDb(p.vipAccounts)
+              };
               enforceLockdown();
               syncAlertVisuals();
               renderOnboardingVipHolders();
@@ -4334,7 +4381,7 @@
               ownerAnon: typeof remoteMeta.ownerAnon === "boolean" ? remoteMeta.ownerAnon : false,
               vipAccounts: normalizeListFromDb(remoteMeta.vipAccounts),
               sanctions: normalizeMapFromDb(remoteMeta.sanctions),
-              sentinel: remoteMeta.sentinel || { enabled: true, sensitivity: "medium", logs: [] },
+              sentinel: { enabled: true, sensitivity: "medium", ...(remoteMeta.sentinel || {}), logs: normalizeListFromDb(remoteMeta.sentinel && remoteMeta.sentinel.logs) },
               roomKeyVersions: { ...state.roomKeyVersions, ...normalizeMapFromDb(remoteMeta.roomKeyVersions) },
               groups: normalizeListFromDb(remoteMeta.groups),
               tickets: normalizeListFromDb(remoteMeta.tickets)

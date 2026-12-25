@@ -84,16 +84,28 @@
       color: inherit;
     }
 
+    button, .chip-btn, .room-item, .tab-btn {
+      touch-action: manipulation;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
     button {
       cursor: pointer;
       border: 1px solid transparent;
       background: transparent;
       border-radius: var(--radius-sm);
-      transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+      transition: transform 0.05s cubic-bezier(0.2, 0, 0, 1), background-color 0.07s ease, border-color 0.07s ease, opacity 0.07s ease;
     }
 
-    button:active:not(:disabled) {
-      transform: scale(0.97);
+    button:hover:not(:disabled) {
+      filter: brightness(1.05);
+    }
+
+    button:active:not(:disabled),
+    button.is-pressing:not(:disabled) {
+      transform: scale(0.95);
+      filter: brightness(1.12);
     }
 
     button:disabled {
@@ -1543,6 +1555,7 @@
         <div id="typing-indicator"></div>
 
         <footer class="composer-area">
+          <div id="sanction-status-bar" class="lockdown-banner" style="padding:8px 12px; font-size:0.82rem;"></div>
           <div id="reply-preview-bar" class="reply-preview-bar">
             <div style="min-width:0; flex:1;">
               <strong id="reply-target-author">Membalas</strong>:
@@ -1939,6 +1952,17 @@
           <strong>👥 Daftar Grup &amp; Status Stealth</strong>
           <div id="owner-groups-list" class="list-stack"></div>
         </div>
+
+        <!-- Reset All Conversations -->
+        <div class="setting-card">
+          <div class="setting-row">
+            <div>
+              <strong>🗑️ Reset Semua Pembicaraan</strong>
+              <div class="me-sub">Hapus seluruh riwayat pesan di semua ruang &amp; kembalikan pesan awal sistem</div>
+            </div>
+            <button type="button" class="btn btn-danger btn-sm" id="owner-reset-all-chats-btn">Reset Semua Pembicaraan</button>
+          </div>
+        </div>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn" data-close-modal="owner-modal">Tutup</button>
@@ -2049,6 +2073,7 @@
         return {
           lockdown: { active: false, reason: "" },
           alert: { active: false, message: "", source: "", triggeredAt: 0 },
+          resetEpoch: 0,
           ownerAnon: false,
           vipAccounts: [],
           sanctions: {}, // key lowercase -> { type: 'frozen'|'banned', reason, at }
@@ -2297,18 +2322,28 @@
           showToast("🚫 Akun Anda diban permanen. Sesi diakhiri.");
           return;
         }
+        const statusBar = document.getElementById("sanction-status-bar");
         if (s && s.type === "frozen") {
           if (msgInput) {
             msgInput.disabled = true;
+            msgInput.value = "";
             msgInput.placeholder = "❄️ Akun Anda sedang dibekukan — tidak dapat mengirim pesan.";
           }
           if (sendBtn) sendBtn.disabled = true;
+          if (statusBar) {
+            statusBar.classList.add("active");
+            statusBar.innerHTML = `❄️ <strong>AKUN DIBEKUKAN:</strong> Pengiriman pesan & pembuatan ruang dijeda sementara. ${escapeHtml(s.reason || "")}`;
+          }
         } else {
           if (msgInput) {
             msgInput.disabled = false;
             msgInput.placeholder = "Ketik pesan... (Enter untuk kirim, Shift+Enter baris baru)";
           }
           if (sendBtn) sendBtn.disabled = false;
+          if (statusBar) {
+            statusBar.classList.remove("active");
+            statusBar.innerHTML = "";
+          }
         }
       }
 
@@ -3455,6 +3490,15 @@
           const item = e.target.closest("[data-room-id]");
           if (!item) return;
           const rId = item.getAttribute("data-room-id");
+          if (currentUser && !currentUser.isOwner) {
+            const kMap = state.kickedRooms && state.kickedRooms[currentUser.accountKey.toLowerCase()];
+            const kickedAt = kMap && kMap[rId];
+            if (kickedAt && (Date.now() - kickedAt) < 120000) {
+              const rem = Math.ceil((120000 - (Date.now() - kickedAt)) / 1000);
+              showToast(`🚫 Anda dikeluarkan sementara dari ruang ini oleh Sentinel AI (sisa ${rem} detik).`);
+              return;
+            }
+          }
           activeRoomId = rId;
           replyDraft = null;
           document.getElementById("reply-preview-bar").classList.remove("active");
@@ -3467,6 +3511,11 @@
         document.getElementById("quick-chips-row").addEventListener("click", async (e) => {
           const chip = e.target.closest("[data-quick-text]");
           if (!chip) return;
+          const mySanc = getSanctionForUser(currentUser);
+          if (mySanc && mySanc.type === "frozen") {
+            showToast("❄️ Akun Anda sedang dibekukan.");
+            return;
+          }
           const txt = chip.getAttribute("data-quick-text");
           document.getElementById("message-input").value = txt;
           document.getElementById("message-input").focus();
@@ -4079,6 +4128,60 @@
           showToast("Grup dihapus oleh Owner.");
         });
 
+        let isResettingAllChats = false;
+        document.getElementById("owner-reset-all-chats-btn").addEventListener("click", async () => {
+          if (!currentUser || !currentUser.isOwner || isResettingAllChats) return;
+          isResettingAllChats = true;
+          const btnEl = document.getElementById("owner-reset-all-chats-btn");
+          if (btnEl) btnEl.disabled = true;
+          try {
+            const freshBase = defaultState();
+            const freshMessages = {};
+            const stamp = Date.now();
+            for (const [rId, list] of Object.entries(freshBase.messages || {})) {
+              freshMessages[rId] = [];
+              for (const item of list) {
+                const cipher = await encryptMessageText(item.text || "", rId);
+                freshMessages[rId].push({
+                  id: item.id + "_" + stamp + "_" + Math.random().toString(36).slice(2, 5),
+                  senderName: item.senderName,
+                  senderRole: item.senderRole,
+                  countryCode: item.countryCode || "id",
+                  cipher,
+                  time: stamp,
+                  reactions: item.reactions || {},
+                  replyTo: null,
+                  isAnnouncement: Boolean(item.isAnnouncement)
+                });
+              }
+            }
+            for (const g of state.groups || []) {
+              freshMessages[g.id] = [];
+            }
+            for (const d of state.dms || []) {
+              freshMessages[d.id] = [];
+            }
+            state.resetEpoch = stamp;
+            state.messages = freshMessages;
+            replyDraft = null;
+            document.getElementById("reply-preview-bar").classList.remove("active");
+            saveState(true);
+            if (window.__OBROLIN_CLOUD__ && window.__OBROLIN_CLOUD__.enabled && typeof window.__OBROLIN_CLOUD__.replaceAllMessages === "function") {
+              await window.__OBROLIN_CLOUD__.replaceAllMessages(freshMessages);
+            }
+            renderOwnerPanel();
+            renderSidebar();
+            await renderMessages();
+            showToast("🗑️ Semua pembicaraan di seluruh ruang telah direset.");
+          } catch (err) {
+            console.error("Reset all chats error:", err);
+            showToast("⚠️ Terjadi kendala saat mereset pembicaraan.");
+          } finally {
+            isResettingAllChats = false;
+            if (btnEl) btnEl.disabled = false;
+          }
+        });
+
         // Logout
         document.getElementById("logout-btn").addEventListener("click", () => {
           saveSession(null);
@@ -4151,11 +4254,60 @@
         if (cloudSubscribed) return;
         if (!window.__OBROLIN_CLOUD__ || !window.__OBROLIN_CLOUD__.subscribe) return;
         cloudSubscribed = true;
+        let lastAppliedResetEpoch = Number(state.resetEpoch || 0);
+        let latestRemoteMessages = null;
+
+        function applyRemoteMessagesMap(msgMap, forceReplaceAll = false) {
+          if (!msgMap || typeof msgMap !== "object") return;
+          let addedCount = 0;
+          let replacedAny = false;
+          if (forceReplaceAll) {
+            const nextMsgs = {};
+            for (const [rId, pushMap] of Object.entries(msgMap)) {
+              const items = (pushMap && typeof pushMap === "object")
+                ? Object.values(pushMap).filter((m) => m && m.id && !m._empty)
+                : [];
+              items.sort((a, b) => (a.time || 0) - (b.time || 0));
+              nextMsgs[rId] = items;
+            }
+            state.messages = nextMsgs;
+            replacedAny = true;
+          } else {
+            for (const [rId, pushMap] of Object.entries(msgMap)) {
+              if (!pushMap || typeof pushMap !== "object") continue;
+              const existing = state.messages[rId] || [];
+              const existingIds = new Set(existing.map((m) => m.id));
+              for (const item of Object.values(pushMap)) {
+                if (item && item.id && !item._empty && !existingIds.has(item.id)) {
+                  existing.push(item);
+                  existingIds.add(item.id);
+                  addedCount += 1;
+                }
+              }
+              existing.sort((a, b) => (a.time || 0) - (b.time || 0));
+              state.messages[rId] = existing;
+            }
+          }
+          if (replacedAny || addedCount > 0) {
+            writeStorage(STORAGE_KEY, JSON.stringify(state));
+            if (currentUser) {
+              renderMessages();
+              if (addedCount > 0) playTone("msg");
+            }
+          }
+        }
+
         window.__OBROLIN_CLOUD__.subscribe(
           (remoteMeta) => {
             if (!remoteMeta) return;
+            const remoteEpoch = Number(remoteMeta.resetEpoch || 0);
+            const shouldResetMsgs = remoteEpoch > lastAppliedResetEpoch;
+            if (shouldResetMsgs) {
+              lastAppliedResetEpoch = remoteEpoch;
+            }
             state = {
               ...state,
+              resetEpoch: Math.max(Number(state.resetEpoch || 0), remoteEpoch),
               lockdown: remoteMeta.lockdown || { active: false, reason: "" },
               alert: remoteMeta.alert || { active: false, message: "", source: "", triggeredAt: 0 },
               ownerAnon: typeof remoteMeta.ownerAnon === "boolean" ? remoteMeta.ownerAnon : false,
@@ -4167,6 +4319,9 @@
               tickets: normalizeListFromDb(remoteMeta.tickets)
             };
             writeStorage(STORAGE_KEY, JSON.stringify(state));
+            if (shouldResetMsgs && latestRemoteMessages) {
+              applyRemoteMessagesMap(latestRemoteMessages, true);
+            }
             enforceLockdown();
             enforceSanctions();
             syncAlertVisuals();
@@ -4185,34 +4340,26 @@
           },
           (remoteMessagesByRoom) => {
             if (!remoteMessagesByRoom || typeof remoteMessagesByRoom !== "object") return;
-            let changed = false;
-            for (const [rId, pushMap] of Object.entries(remoteMessagesByRoom)) {
-              if (!pushMap || typeof pushMap !== "object") continue;
-              const existing = state.messages[rId] || [];
-              const existingIds = new Set(existing.map((m) => m.id));
-              for (const item of Object.values(pushMap)) {
-                if (item && item.id && !existingIds.has(item.id)) {
-                  existing.push(item);
-                  existingIds.add(item.id);
-                  changed = true;
-                }
-              }
-              existing.sort((a, b) => (a.time || 0) - (b.time || 0));
-              state.messages[rId] = existing;
-            }
-            if (changed) {
-              writeStorage(STORAGE_KEY, JSON.stringify(state));
-              if (currentUser) {
-                renderMessages();
-                playTone("msg");
-              }
-            }
+            latestRemoteMessages = remoteMessagesByRoom;
+            applyRemoteMessagesMap(remoteMessagesByRoom, false);
           }
         );
       }
 
       attachCloudSubscriptions();
       window.addEventListener("obrolin-cloud-ready", attachCloudSubscriptions);
+      document.addEventListener("pointerdown", (e) => {
+        const btn = e.target.closest("button");
+        if (btn && !btn.disabled) {
+          btn.classList.add("is-pressing");
+        }
+      }, { passive: true });
+      const clearPress = () => {
+        document.querySelectorAll("button.is-pressing").forEach((b) => b.classList.remove("is-pressing"));
+      };
+      document.addEventListener("pointerup", clearPress, { passive: true });
+      document.addEventListener("pointercancel", clearPress, { passive: true });
+
       updateOnboardingStep();
       enforceLockdown();
 
@@ -4255,8 +4402,27 @@
         const r = ref(db, `obrolin_v2_live/messages/${cleanRoom}`);
         await push(r, storedMsg);
       },
+      async replaceAllMessages(messagesByRoom) {
+        const cleanMap = {};
+        for (const [rId, arr] of Object.entries(messagesByRoom || {})) {
+          const cleanRoom = String(rId || "global").replace(/[.#$/\[\]]/g, "_");
+          const list = Array.isArray(arr) ? arr : [];
+          if (list.length === 0) {
+            cleanMap[cleanRoom] = { _empty: true };
+          } else {
+            const roomObj = {};
+            list.forEach((m, idx) => {
+              const key = m && m.id ? String(m.id).replace(/[.#$/\[\]]/g, "_") : ("m_" + idx);
+              roomObj[key] = m;
+            });
+            cleanMap[cleanRoom] = roomObj;
+          }
+        }
+        await set(msgRootRef, cleanMap);
+      },
       async syncGlobalState(payload) {
         await set(ref(db, "obrolin_v2_live/meta"), {
+          resetEpoch: Number(payload.resetEpoch || 0),
           lockdown: payload.lockdown || { active: false, reason: "" },
           alert: payload.alert || { active: false, message: "", source: "", triggeredAt: 0 },
           ownerAnon: Boolean(payload.ownerAnon),

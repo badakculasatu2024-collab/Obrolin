@@ -2034,6 +2034,16 @@
       const STORAGE_KEY = "obrolin_v2_state_bundle";
       const SESSION_KEY = "obrolin_v2_session";
 
+      function normalizeListFromDb(val) {
+        if (Array.isArray(val)) return val.filter(Boolean);
+        if (val && typeof val === "object") return Object.values(val).filter(Boolean);
+        return [];
+      }
+      function normalizeMapFromDb(val) {
+        if (val && typeof val === "object" && !Array.isArray(val)) return val;
+        return {};
+      }
+
       function defaultState() {
         const now = Date.now();
         return {
@@ -2160,13 +2170,13 @@
             sentinel: { ...base.sentinel, ...(parsed.sentinel || {}) },
             roomKeyVersions: { ...base.roomKeyVersions, ...(parsed.roomKeyVersions || {}) },
             messages: { ...base.messages, ...(parsed.messages || {}) },
-            sanctions: parsed.sanctions || {},
-            kickedRooms: parsed.kickedRooms || {},
-            userSpamTracker: parsed.userSpamTracker || {},
-            groups: Array.isArray(parsed.groups) ? parsed.groups : [],
-            dms: Array.isArray(parsed.dms) ? parsed.dms : [],
-            tickets: Array.isArray(parsed.tickets) ? parsed.tickets : [],
-            vipAccounts: Array.isArray(parsed.vipAccounts) ? parsed.vipAccounts : []
+            sanctions: normalizeMapFromDb(parsed.sanctions),
+            kickedRooms: normalizeMapFromDb(parsed.kickedRooms),
+            userSpamTracker: normalizeMapFromDb(parsed.userSpamTracker),
+            groups: normalizeListFromDb(parsed.groups),
+            dms: normalizeListFromDb(parsed.dms),
+            tickets: normalizeListFromDb(parsed.tickets),
+            vipAccounts: normalizeListFromDb(parsed.vipAccounts)
           };
         } catch (_e) {
           return defaultState();
@@ -2257,8 +2267,49 @@
 
       function isVipAccount(name) {
         if (!name) return false;
-        const clean = name.trim().toLowerCase();
-        return state.vipAccounts.some((v) => v.toLowerCase() === clean);
+        const clean = String(name).trim().toLowerCase();
+        return normalizeListFromDb(state.vipAccounts).some((v) => String(v).trim().toLowerCase() === clean);
+      }
+
+      function getSanctionForUser(userObj = currentUser) {
+        if (!userObj || userObj.isOwner) return null;
+        const prefs = getUserPrefs(userObj);
+        const candidates = [
+          userObj.baseName,
+          prefs && prefs.profile ? prefs.profile.displayName : ""
+        ].map((s) => String(s || "").trim().toLowerCase()).filter(Boolean);
+        const sMap = normalizeMapFromDb(state.sanctions);
+        for (const key of candidates) {
+          if (sMap[key]) return sMap[key];
+        }
+        return null;
+      }
+
+      function enforceSanctions() {
+        if (!currentUser || currentUser.isOwner) return;
+        const s = getSanctionForUser(currentUser);
+        const msgInput = document.getElementById("message-input");
+        const sendBtn = document.getElementById("send-btn");
+        if (s && s.type === "banned") {
+          saveSession(null);
+          showScreen("login");
+          enforceLockdown();
+          showToast("🚫 Akun Anda diban permanen. Sesi diakhiri.");
+          return;
+        }
+        if (s && s.type === "frozen") {
+          if (msgInput) {
+            msgInput.disabled = true;
+            msgInput.placeholder = "❄️ Akun Anda sedang dibekukan — tidak dapat mengirim pesan.";
+          }
+          if (sendBtn) sendBtn.disabled = true;
+        } else {
+          if (msgInput) {
+            msgInput.disabled = false;
+            msgInput.placeholder = "Ketik pesan... (Enter untuk kirim, Shift+Enter baris baru)";
+          }
+          if (sendBtn) sendBtn.disabled = false;
+        }
       }
 
       function getEffectiveSenderName(userObj = currentUser) {
@@ -2957,6 +3008,7 @@
           sentinelBadge.textContent = sOn ? "🛡️ Sentinel ON" : "🛡️ Sentinel OFF";
           sentinelBadge.style.opacity = sOn ? "1" : "0.6";
         }
+        enforceSanctions();
       }
 
       function getRoomMeta(roomId) {
@@ -3439,6 +3491,16 @@
         msgForm.addEventListener("submit", async (e) => {
           e.preventDefault();
           if (!currentUser) return;
+          const mySanction = getSanctionForUser(currentUser);
+          if (mySanction && mySanction.type === "banned") {
+            enforceSanctions();
+            return;
+          }
+          if (mySanction && mySanction.type === "frozen") {
+            enforceSanctions();
+            showToast("❄️ Akun Anda sedang dibekukan. Anda tidak dapat mengirim pesan saat ini.");
+            return;
+          }
           const text = msgInput.value.trim();
           if (!text) return;
 
@@ -3725,6 +3787,11 @@
         // Bug report submit
         document.getElementById("bug-report-form").addEventListener("submit", async (e) => {
           e.preventDefault();
+          const mySanction = getSanctionForUser(currentUser);
+          if (mySanction && mySanction.type === "frozen") {
+            showToast("❄️ Akun dibekukan tidak dapat mengirim laporan baru.");
+            return;
+          }
           const title = document.getElementById("bug-title-input").value.trim();
           const severity = document.getElementById("bug-severity-select").value;
           const desc = document.getElementById("bug-desc-input").value.trim();
@@ -3762,6 +3829,11 @@
         // Create Group (with Stealth Auto-Join for Owner)
         document.getElementById("create-group-form").addEventListener("submit", async (e) => {
           e.preventDefault();
+          const mySanction = getSanctionForUser(currentUser);
+          if (mySanction && mySanction.type === "frozen") {
+            showToast("❄️ Akun dibekukan tidak dapat membuat grup baru.");
+            return;
+          }
           const name = document.getElementById("new-group-name").value.trim();
           const desc = document.getElementById("new-group-desc").value.trim();
           if (!name) return;
@@ -3927,7 +3999,7 @@
           const btn = e.target.closest("[data-revoke-vip]");
           if (!btn || !currentUser || !currentUser.isOwner) return;
           const target = btn.getAttribute("data-revoke-vip");
-          state.vipAccounts = state.vipAccounts.filter((v) => v !== target);
+          state.vipAccounts = normalizeListFromDb(state.vipAccounts).filter((v) => String(v).trim().toLowerCase() !== String(target).trim().toLowerCase());
           saveState(true);
           renderOwnerPanel();
           renderOnboardingVipHolders();
@@ -4084,24 +4156,31 @@
             if (!remoteMeta) return;
             state = {
               ...state,
-              lockdown: remoteMeta.lockdown || state.lockdown,
-              alert: remoteMeta.alert || state.alert,
-              ownerAnon: typeof remoteMeta.ownerAnon === "boolean" ? remoteMeta.ownerAnon : state.ownerAnon,
-              vipAccounts: Array.isArray(remoteMeta.vipAccounts) ? remoteMeta.vipAccounts : state.vipAccounts,
-              sanctions: remoteMeta.sanctions || state.sanctions,
-              sentinel: remoteMeta.sentinel || state.sentinel,
-              roomKeyVersions: remoteMeta.roomKeyVersions || state.roomKeyVersions,
-              groups: Array.isArray(remoteMeta.groups) ? remoteMeta.groups : state.groups,
-              tickets: Array.isArray(remoteMeta.tickets) ? remoteMeta.tickets : state.tickets
+              lockdown: remoteMeta.lockdown || { active: false, reason: "" },
+              alert: remoteMeta.alert || { active: false, message: "", source: "", triggeredAt: 0 },
+              ownerAnon: typeof remoteMeta.ownerAnon === "boolean" ? remoteMeta.ownerAnon : false,
+              vipAccounts: normalizeListFromDb(remoteMeta.vipAccounts),
+              sanctions: normalizeMapFromDb(remoteMeta.sanctions),
+              sentinel: remoteMeta.sentinel || { enabled: true, sensitivity: "medium", logs: [] },
+              roomKeyVersions: { ...state.roomKeyVersions, ...normalizeMapFromDb(remoteMeta.roomKeyVersions) },
+              groups: normalizeListFromDb(remoteMeta.groups),
+              tickets: normalizeListFromDb(remoteMeta.tickets)
             };
             writeStorage(STORAGE_KEY, JSON.stringify(state));
             enforceLockdown();
+            enforceSanctions();
             syncAlertVisuals();
             renderOnboardingVipHolders();
             if (currentUser) {
               applyPreferencesToUi();
               renderSidebar();
               renderMessages();
+              if (document.getElementById("owner-modal")?.classList.contains("active")) {
+                renderOwnerPanel();
+              }
+              if (document.getElementById("vip-modal")?.classList.contains("active")) {
+                renderVipPanel();
+              }
             }
           },
           (remoteMessagesByRoom) => {

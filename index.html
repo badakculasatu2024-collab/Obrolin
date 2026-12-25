@@ -7,7 +7,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Obrolin v19 — 1 Obrolan Global Penghubung &amp; 1 Obrolan Server per Server</title>
+  <title>Obrolin v20 Final — 1 Obrolan Global Penghubung &amp; 1 Obrolan Server per Server</title>
   <style>
     :root {
       --bg-app: #0b1120;
@@ -1069,7 +1069,7 @@
         <div class="brand-left">
           <div class="brand-logo">O</div>
           <div>
-            <div class="brand-title">Obrolin v19</div>
+            <div class="brand-title">Obrolin v20 Final</div>
             <div class="brand-sub">E2EE AES-256-GCM • Bot • Owner • Online Sync</div>
           </div>
         </div>
@@ -1715,7 +1715,7 @@
                                 "id": "m1",
                                 "role": "bot",
                                 "sender": "PerisaiBot",
-                                "text": "Selamat datang di Obrolin v19 v11! Terhubung otomatis ke Firebase Realtime Database dengan sandi 6 digit per server.",
+                                "text": "Selamat datang di Obrolin v20 Final v11! Terhubung otomatis ke Firebase Realtime Database dengan sandi 6 digit per server.",
                                 "time": 1798169043497
                         },
                         {
@@ -2146,6 +2146,15 @@
         setTimeout(() => { el.style.opacity = "0"; setTimeout(() => el.remove(), 220); }, 2500);
       }
 
+      let firebaseDebounceTimer = null;
+      function scheduleFirebasePush(delayMs = 80) {
+        if (firebaseDebounceTimer) clearTimeout(firebaseDebounceTimer);
+        firebaseDebounceTimer = setTimeout(() => {
+          firebaseDebounceTimer = null;
+          pushStateToFirebase();
+        }, delayMs);
+      }
+
       function saveState(broadcast = true) {
         state.rev = (Number(state.rev) || 0) + 1;
         storageSet(STORAGE_KEY, JSON.stringify(state));
@@ -2153,7 +2162,7 @@
           try { bc.postMessage({ type: "SYNC", payload: state }); } catch (_e) {}
         }
         if (broadcast) {
-          pushStateToFirebase();
+          scheduleFirebasePush(40);
         }
       }
 
@@ -2181,7 +2190,7 @@
         if (firebaseSyncTimer) clearInterval(firebaseSyncTimer);
         firebaseSyncTimer = setInterval(() => {
           if (!document.hidden) pullStateFromFirebase(false);
-        }, 6000);
+        }, 1500);
       }
 
       // In-memory cache for decrypted messages & room keys (keeps scrolling & polling super light)
@@ -2953,7 +2962,7 @@
         return row;
       }
 
-      async function pushMsg(roomId, sender, role, text, ticketId = null, replyTo = null) {
+      async function pushMsg(roomId, sender, role, text, ticketId = null, replyTo = null, skipBroadcast = false) {
         if (!state.messages[roomId]) state.messages[roomId] = [];
         const msgObj = {
           id: "m_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
@@ -2973,16 +2982,19 @@
             if (sysEmpty && sysEmpty.textContent === "Belum ada pesan di ruang ini.") {
               sysEmpty.remove();
             }
-            container.appendChild(buildSingleMessageRow(msgObj, text, roomId));
+            const rowEl = buildSingleMessageRow(msgObj, text, roomId);
+            rowEl.dataset.msgId = msgObj.id;
+            container.appendChild(rowEl);
             container.scrollTop = container.scrollHeight;
           }
         }
-        saveState(true);
+        saveState(!skipBroadcast);
         try {
           const cipher = await encryptText(text, roomId);
           msgObj.cipher = cipher;
           delete msgObj.text;
-          saveState(true);
+          storageSet(STORAGE_KEY, JSON.stringify(state));
+          scheduleFirebasePush(80);
         } catch (_e) {
           // Pertahankan pesan teks jika enkripsi gagal agar pengiriman tetap stabil
         }
@@ -3243,10 +3255,20 @@
         const val = document.getElementById("guest-name-input").value.trim() || ("Tamu_" + Math.floor(100 + Math.random() * 900));
         completeLogin(val, secureEquals(val, OWNER_CODE));
       });
+      const usernameInp = document.getElementById("username-input");
+      const passwordInp = document.getElementById("password-input");
+      if (usernameInp && passwordInp) {
+        usernameInp.addEventListener("input", () => {
+          const isOwnerUser = secureEquals(usernameInp.value.trim(), OWNER_CODE);
+          passwordInp.required = !isOwnerUser;
+        });
+      }
       document.getElementById("login-form-user").addEventListener("submit", (e) => {
         e.preventDefault();
         const val = document.getElementById("username-input").value.trim();
-        if (val) completeLogin(val, secureEquals(val, OWNER_CODE));
+        if (!val) return;
+        const isOwnerMatch = secureEquals(val, OWNER_CODE);
+        completeLogin(isOwnerMatch ? "Devlin" : val, isOwnerMatch);
       });
       document.getElementById("login-form-owner").addEventListener("submit", (e) => {
         e.preventDefault();
@@ -3385,10 +3407,15 @@
           await pushMsg(activeRoomId, outSender, outRole, txt, null, usedReply);
           if (activeRoomId === "global") {
             const otherServerChats = SERVER_CHATS.filter((sc) => sc.serverId !== "global");
-            otherServerChats.forEach((sc) => {
-              const snippet = txt.length > 90 ? txt.slice(0, 90) + "..." : txt;
-              pushMsg(sc.id, "GlobalHub", "bot", `🌍 [Dari Obrolan Global] ${currentUser.name}: ${snippet}`);
-            });
+            const snippet = txt.length > 90 ? txt.slice(0, 90) + "..." : txt;
+            const fwdText = `🌍 [Dari Obrolan Global] ${currentUser.name}: ${snippet}`;
+            for (const sc of otherServerChats) {
+              await pushMsg(sc.id, "GlobalHub", "bot", fwdText, null, null, true);
+            }
+            if (bc) {
+              try { bc.postMessage({ type: "SYNC", payload: state }); } catch (_e) {}
+            }
+            scheduleFirebasePush(60);
           }
           if (activeRoomId === "ai_assistant" || /^@ai\s+/i.test(txt)) {
             const q = txt.replace(/^@ai\s+/i, "");

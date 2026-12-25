@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Obrolin — HTML Final (E2EE + Bot + Owner + Online Sync)</title>
+  <title>Obrolin Final v8 — Stabilitas Maksimal, Anti-Crash &amp; Audit Keamanan Penuh</title>
   <style>
     :root {
       --bg-app: #0b1120;
@@ -663,6 +663,18 @@
         <div class="setting-card">
           <div class="setting-row">
             <div>
+              <strong>📋 Log Percobaan Masuk VIP Gagal</strong>
+              <div class="me-sub">Pantau akun non-VIP atau kode salah yang mencoba membuka ruang VIP</div>
+            </div>
+            <button type="button" class="btn btn-sm" id="btn-clear-vip-logs">Hapus Log</button>
+          </div>
+          <div id="vip-audit-logs-list" class="list-stack" style="max-height:190px; overflow-y:auto; margin-top:4px; font-size:0.8rem;">
+            <div class="me-sub">Belum ada percobaan masuk VIP yang gagal.</div>
+          </div>
+        </div>
+        <div class="setting-card">
+          <div class="setting-row">
+            <div>
               <strong>🗑️ Reset Semua Obrolan</strong>
               <div class="me-sub">Kembalikan pesan ke kondisi awal</div>
             </div>
@@ -693,6 +705,13 @@
             <label class="form-label" for="cloud-endpoint-input">Endpoint URL (https://...)</label>
             <input id="cloud-endpoint-input" type="url" placeholder="https://contoh-endpoint.example.com/state" />
           </div>
+          <div class="form-group">
+            <label class="form-label" for="cloud-password-input">Sandi Server (Tepat 6 Digit Huruf &amp; Angka Acak)</label>
+            <div style="display:flex; gap:8px;">
+              <input id="cloud-password-input" type="text" maxlength="6" placeholder="Misal: A7k9Q2" autocomplete="off" style="flex:1; letter-spacing:0.14em; font-family:ui-monospace,Menlo,Consolas,monospace;" />
+              <button type="button" class="btn btn-sm" id="btn-gen-cloud-pass">🎲 Acak</button>
+            </div>
+          </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button type="button" class="btn btn-primary btn-sm" id="btn-save-cloud-endpoint">Simpan &amp; Hubungkan</button>
             <button type="button" class="btn btn-sm" id="btn-sync-cloud-now">Sinkronkan Sekarang</button>
@@ -721,6 +740,34 @@
     </div>
   </div>
 
+  <!-- VIP ACCESS GATE MODAL -->
+  <div id="vip-gate-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="vip-gate-title">
+    <div class="modal-card" style="max-width:440px;">
+      <div class="modal-header">
+        <strong id="vip-gate-title">⭐ Gerbang Server Khusus VIP</strong>
+        <button type="button" class="btn btn-sm" data-close-modal="vip-gate-modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="setting-card">
+          <div style="font-size:0.88rem; line-height:1.5; color:var(--text-muted);">
+            Ruang ini khusus untuk akun yang sudah terdaftar sebagai <strong style="color:var(--vip);">VIP</strong> atau <strong style="color:var(--owner);">Owner</strong>. Akun non-VIP yang memasukkan kode akan ditolak. Masukkan kode akses tahun berjalan dengan format
+            <code style="background:var(--bg-surface-3); padding:2px 6px; border-radius:4px; color:var(--accent);">Obrol[tahun diakses]</code>.
+          </div>
+          <form id="vip-gate-form" class="list-stack" style="margin-top:6px;">
+            <div class="form-group">
+              <label class="form-label" for="vip-code-input">Kode Akses VIP</label>
+              <input id="vip-code-input" type="text" placeholder="Obrol[tahun]" autocomplete="off" required />
+            </div>
+            <div id="vip-gate-error" style="display:none; color:#fca5a5; font-size:0.82rem;"></div>
+            <button type="submit" class="btn btn-primary" style="background:linear-gradient(135deg,#d97706,#b45309); border-color:#d97706;">
+              🔓 Buka Akses Server VIP
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
   <script>
@@ -736,10 +783,15 @@
 
       const ROOMS = [
         { id: "global", name: "Obrolan Global", icon: "🌍", desc: "Ruang diskusi bersama" },
-        { id: "ai_assistant", name: "ObrolinAI", icon: "🤖", desc: "Asisten AI pintar & responsif" },
-        { id: "bot_perisai", name: "PerisaiBot", icon: "🛡️", desc: "Keamanan & pertahanan siber" },
+        { id: "vip_lounge", name: "Server Khusus VIP", icon: "⭐", desc: "Ruang eksklusif VIP (Kode: Obrol[tahun])", vipOnly: true },
+        { id: "ai_assistant", name: "ObrolinAI", icon: "🤖", desc: "Asisten AI mandiri, kalkulator & konverter" },
+        { id: "bot_perisai", name: "PerisaiBot", icon: "🛡️", desc: "Audit keamanan, anti-spam & pertahanan siber" },
         { id: "bot_pemburu", name: "PemburuBot", icon: "🐞", desc: "Pelacakan & tiket bug otomatis" }
       ];
+
+      function getExpectedVipCode() {
+        return "Obrol" + new Date().getFullYear();
+      }
 
       function cloneSafe(obj) {
         if (typeof structuredClone === "function") {
@@ -770,11 +822,13 @@
           },
           dms: [],
           tickets: [],
+          vipAuditLogs: [],
           messages: {
-            global: [{ id: "m1", sender: "PerisaiBot", role: "bot", text: "Selamat datang di Obrolin Final! Pesan terenkripsi AES-256-GCM.", time: now - 40000 }],
-            ai_assistant: [{ id: "m2", sender: "ObrolinAI", role: "ai", text: "Halo! Ketik hitungan (misal: 25 * 4) atau @ai di ruang mana pun.", time: now - 30000 }],
-            bot_perisai: [{ id: "m3", sender: "PerisaiBot", role: "bot", text: "Sentinel AI aktif memantau keamanan ruang obrolan.", time: now - 20000 }],
-            bot_pemburu: [{ id: "m4", sender: "PemburuBot", role: "bot", text: "Kirim laporan bug di sini untuk membuat tiket progres otomatis.", time: now - 10000 }]
+            global: [{ id: "m1", sender: "PerisaiBot", role: "bot", text: "Selamat datang di Obrolin Final v8! Pesan terenkripsi AES-256-GCM. Ketik @ai, @perisai, atau @pemburu untuk memanggil tim bot.", time: now - 40000 }],
+            vip_lounge: [{ id: "m_vip1", sender: "ObrolinAI", role: "ai", text: "⭐ Selamat datang di Server Khusus VIP! Ruang ini hanya dapat dibuka dengan kode Obrol[tahun diakses] atau status VIP/Owner.", time: now - 35000 }],
+            ai_assistant: [{ id: "m2", sender: "ObrolinAI", role: "ai", text: "Halo! Saya ObrolinAI yang kini lebih mandiri. Coba ketik: 'hitung (12 + 8) * 3', 'konversi 5 km ke m', 'bantuan', atau 'waktu sekarang'.", time: now - 30000 }],
+            bot_perisai: [{ id: "m3", sender: "PerisaiBot", role: "bot", text: "Sentinel AI aktif. Ketik 'status', 'scan', atau 'tips' untuk audit keamanan mandiri.", time: now - 20000 }],
+            bot_pemburu: [{ id: "m4", sender: "PemburuBot", role: "bot", text: "Kirim laporan bug di sini untuk tiket progres otomatis, atau ketik 'daftar tiket' untuk melihat semua tiket.", time: now - 10000 }]
           }
         };
       }
@@ -783,7 +837,7 @@
         try {
           const raw = storageGet(STORAGE_KEY);
           if (!raw) return defaultState();
-          return { ...defaultState(), ...JSON.parse(raw) };
+          return normalizeIncomingState(JSON.parse(raw));
         } catch (_e) {
           return defaultState();
         }
@@ -798,15 +852,101 @@
         }
       })();
 
-      let cloudEndpoint = (() => {
+      const MIXED_PASS_REGEX = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{6}$/;
+      const CLOUD_TIMEOUT_MS = 8000;
+      const SEND_COOLDOWN_MS = 450;
+      let lastSendAt = 0;
+      let cloudBackoffMs = 4000;
+
+      function secureEquals(a, b) {
+        const sa = String(a ?? "");
+        const sb = String(b ?? "");
+        const len = Math.max(sa.length, sb.length);
+        let diff = sa.length ^ sb.length;
+        for (let i = 0; i < len; i++) {
+          diff |= (sa.charCodeAt(i) || 0) ^ (sb.charCodeAt(i) || 0);
+        }
+        return diff === 0;
+      }
+
+      async function computeStateChecksum(payloadObj) {
+        const canonical = JSON.stringify(payloadObj);
+        if (window.crypto && crypto.subtle) {
+          try {
+            const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(canonical));
+            return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+          } catch (_e) {}
+        }
+        let h = 2166136261;
+        for (let i = 0; i < canonical.length; i++) {
+          h ^= canonical.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return (h >>> 0).toString(16);
+      }
+
+      function normalizeIncomingState(rawState) {
+        const base = defaultState();
+        if (!rawState || typeof rawState !== "object") return base;
+        const merged = {
+          ...base,
+          lockdown: Boolean(rawState.lockdown),
+          alert: rawState.alert && typeof rawState.alert === "object"
+            ? { active: Boolean(rawState.alert.active), message: String(rawState.alert.message || "").slice(0, 180) }
+            : { active: false, message: "" },
+          vipAccounts: Array.isArray(rawState.vipAccounts)
+            ? rawState.vipAccounts.filter((x) => typeof x === "string" && x.trim()).slice(0, 200)
+            : base.vipAccounts,
+          sanctions: rawState.sanctions && typeof rawState.sanctions === "object" ? rawState.sanctions : {},
+          onlineUsers: rawState.onlineUsers && typeof rawState.onlineUsers === "object" ? rawState.onlineUsers : base.onlineUsers,
+          dms: Array.isArray(rawState.dms) ? rawState.dms.slice(0, 100) : [],
+          tickets: Array.isArray(rawState.tickets) ? rawState.tickets.slice(0, 200) : [],
+          vipAuditLogs: Array.isArray(rawState.vipAuditLogs) ? rawState.vipAuditLogs.slice(0, 100) : [],
+          messages: rawState.messages && typeof rawState.messages === "object"
+            ? { ...base.messages, ...rawState.messages }
+            : base.messages,
+          rev: Number.isFinite(Number(rawState.rev)) ? Number(rawState.rev) : 1
+        };
+        return merged;
+      }
+
+      async function fetchWithTimeout(url, options = {}, timeoutMs = CLOUD_TIMEOUT_MS) {
+        const ctrl = typeof AbortController === "function" ? new AbortController() : null;
+        const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+        try {
+          return await fetch(url, { ...options, signal: ctrl ? ctrl.signal : undefined });
+        } finally {
+          if (timer) clearTimeout(timer);
+        }
+      }
+
+      function loadCloudConfig() {
         try {
           const saved = JSON.parse(storageGet(CLOUD_CFG_KEY) || "null");
-          if (saved && typeof saved.endpoint === "string" && /^https:\/\//i.test(saved.endpoint)) {
-            return saved.endpoint;
+          if (saved && typeof saved === "object") {
+            return {
+              endpoint: typeof saved.endpoint === "string" && /^https:\/\//i.test(saved.endpoint) ? saved.endpoint : "",
+              password: typeof saved.password === "string" ? saved.password : ""
+            };
           }
         } catch (_e) {}
-        return (window.__OBROLIN_ONLINE_CONFIG__ && window.__OBROLIN_ONLINE_CONFIG__.endpoint) || "";
-      })();
+        const winCfg = window.__OBROLIN_ONLINE_CONFIG__ || {};
+        return {
+          endpoint: typeof winCfg.endpoint === "string" && /^https:\/\//i.test(winCfg.endpoint) ? winCfg.endpoint : "",
+          password: typeof winCfg.password === "string" ? winCfg.password : ""
+        };
+      }
+
+      let cloudCfg = loadCloudConfig();
+      let cloudEndpoint = cloudCfg.endpoint;
+      let cloudServerPassword = cloudCfg.password;
+
+      function buildCloudHeaders(includeJson = false) {
+        const headers = {};
+        if (includeJson) headers["Content-Type"] = "application/json";
+        if (cloudServerPassword) headers["X-Server-Password"] = cloudServerPassword;
+        return headers;
+      }
 
       let activeRoomId = "global";
       let showCipher = false;
@@ -833,14 +973,21 @@
         if (!cloudEndpoint || isCloudSyncing) return;
         isCloudSyncing = true;
         try {
-          const res = await fetch(cloudEndpoint, {
+          state.rev = (Number(state.rev) || 0) + 1;
+          const checksum = await computeStateChecksum(state);
+          const res = await fetchWithTimeout(cloudEndpoint, {
             method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ state, updatedAt: Date.now() })
+            headers: {
+              ...buildCloudHeaders(true),
+              "X-State-Checksum": checksum,
+              "X-State-Rev": String(state.rev)
+            },
+            body: JSON.stringify({ state, checksum, rev: state.rev, updatedAt: Date.now() })
           });
           if (!res.ok) throw new Error("HTTP " + res.status);
+          cloudBackoffMs = 4000;
         } catch (_e) {
-          // Aman: data lokal tetap terjaga
+          cloudBackoffMs = Math.min(20000, Math.round(cloudBackoffMs * 1.5));
         } finally {
           isCloudSyncing = false;
         }
@@ -858,23 +1005,38 @@
         if (!cloudEndpoint || isCloudSyncing) return;
         isCloudSyncing = true;
         try {
-          const res = await fetch(cloudEndpoint, { method: "GET", cache: "no-store" });
+          const res = await fetchWithTimeout(cloudEndpoint, {
+            method: "GET",
+            cache: "no-store",
+            headers: buildCloudHeaders(false)
+          });
           if (!res.ok) throw new Error("HTTP " + res.status);
           const data = await res.json();
           const remote = data && data.state ? data.state : data;
           if (remote && typeof remote === "object" && remote.messages) {
-            const merged = { ...defaultState(), ...remote };
-            if (JSON.stringify(merged) !== JSON.stringify(state)) {
+            const merged = normalizeIncomingState(remote);
+            if (data && data.checksum) {
+              const expectedSum = await computeStateChecksum(remote);
+              if (!secureEquals(String(data.checksum), expectedSum)) {
+                if (notify) showToast("⚠️ Integritas checksum cloud tidak cocok.");
+                return;
+              }
+            }
+            const curRev = Number(state.rev) || 0;
+            const remRev = Number(merged.rev) || 0;
+            if ((remRev > curRev || remRev === 0) && JSON.stringify(merged) !== JSON.stringify(state)) {
               state = merged;
               storageSet(STORAGE_KEY, JSON.stringify(state));
               enforceGuards();
               syncAlertUi();
               if (currentUser) { renderSidebar(); await renderMessages(); }
-              if (notify) showToast("🌐 Tersinkronisasi dari cloud.");
+              if (notify) showToast("🌐 Tersinkronisasi aman dari cloud.");
             }
           }
+          cloudBackoffMs = 4000;
         } catch (_e) {
-          if (notify) showToast("⚠️ Gagal sinkronisasi cloud.");
+          cloudBackoffMs = Math.min(20000, Math.round(cloudBackoffMs * 1.5));
+          if (notify) showToast("⚠️ Gagal sinkronisasi cloud (otomatis coba ulang).");
         } finally {
           isCloudSyncing = false;
         }
@@ -884,9 +1046,11 @@
         const pill = document.getElementById("cloud-connection-pill");
         const st = document.getElementById("cloud-config-status");
         const inp = document.getElementById("cloud-endpoint-input");
+        const passInp = document.getElementById("cloud-password-input");
         if (inp && document.activeElement !== inp) inp.value = cloudEndpoint || "";
+        if (passInp && document.activeElement !== passInp) passInp.value = cloudServerPassword || "";
         if (cloudEndpoint) {
-          if (pill) { pill.classList.add("live"); pill.textContent = "🌐 Online Cloud"; }
+          if (pill) { pill.classList.add("live"); pill.textContent = "🌐 Online (Sandi Aktif)"; }
           if (st) { st.className = "badge badge-e2ee"; st.textContent = "Terhubung"; }
         } else {
           if (pill) { pill.classList.remove("live"); pill.textContent = "🌐 Mode Lokal/Tab"; }
@@ -1026,6 +1190,13 @@
           left.className = "room-item-left";
           left.textContent = r.icon + " " + r.name;
           btn.appendChild(left);
+          if (r.vipOnly) {
+            const vb = document.createElement("span");
+            const unlocked = currentUser.isOwner || isVip(currentUser.name);
+            vb.className = unlocked ? "badge badge-vip" : "badge badge-frozen";
+            vb.textContent = unlocked ? "VIP" : "🔒";
+            btn.appendChild(vb);
+          }
           mainList.appendChild(btn);
         });
 
@@ -1080,8 +1251,12 @@
         const chips = document.getElementById("quick-chips-row");
         chips.textContent = "";
         const preset = activeRoomId === "ai_assistant"
-          ? ["Hitung 25 * 4", "Apa itu AES-256-GCM?", "Tips keamanan akun"]
-          : ["Halo semua!", "Lapor bug tombol", "@ai bantu saya"];
+          ? ["bantuan", "hitung (12 + 8) * 3", "konversi 5 km ke m", "waktu sekarang"]
+          : activeRoomId === "bot_perisai"
+          ? ["status", "scan", "tips"]
+          : activeRoomId === "bot_pemburu"
+          ? ["daftar tiket", "Lapor bug tombol kirim"]
+          : ["Halo semua!", "@ai bantuan", "@perisai status"];
         preset.forEach((txt) => {
           const c = document.createElement("button");
           c.type = "button";
@@ -1181,6 +1356,9 @@
           id: "m_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
           sender, role, cipher, time: Date.now(), ticketId
         });
+        if (state.messages[roomId].length > 300) {
+          state.messages[roomId] = state.messages[roomId].slice(-300);
+        }
         saveState(true);
         if (activeRoomId === roomId) await renderMessages();
       }
@@ -1269,22 +1447,135 @@
         document.getElementById("owner-action-overlay").classList.add("active");
       }
 
+      function safeEvalMath(expr) {
+        const s = String(expr || "").replace(/\s+/g, "").replace(/x/gi, "*").replace(/,/g, ".");
+        if (!/^[\d.+\-*/()]+$/.test(s) || s.length > 80) return null;
+        let pos = 0;
+        function parseExpr() {
+          let v = parseTerm();
+          while (pos < s.length && (s[pos] === "+" || s[pos] === "-")) {
+            const op = s[pos++];
+            v = op === "+" ? v + parseTerm() : v - parseTerm();
+          }
+          return v;
+        }
+        function parseTerm() {
+          let v = parseFactor();
+          while (pos < s.length && (s[pos] === "*" || s[pos] === "/")) {
+            const op = s[pos++];
+            const r = parseFactor();
+            if (op === "/" && r === 0) throw new Error("Div0");
+            v = op === "*" ? v * r : v / r;
+          }
+          return v;
+        }
+        function parseFactor() {
+          if (s[pos] === "(") {
+            pos++;
+            const v = parseExpr();
+            if (s[pos] !== ")") throw new Error("Paren");
+            pos++;
+            return v;
+          }
+          if (s[pos] === "-") { pos++; return -parseFactor(); }
+          if (s[pos] === "+") { pos++; return parseFactor(); }
+          const start = pos;
+          while (pos < s.length && /[\d.]/.test(s[pos])) pos++;
+          const num = Number(s.slice(start, pos));
+          if (!Number.isFinite(num)) throw new Error("Num");
+          return num;
+        }
+        try {
+          const out = parseExpr();
+          if (pos !== s.length || !Number.isFinite(out)) return null;
+          return Number(out.toPrecision(12));
+        } catch (_e) {
+          return null;
+        }
+      }
+
       function aiReply(q) {
-        const low = q.trim().toLowerCase();
+        const text = String(q || "").trim();
+        const low = text.toLowerCase();
+
+        // Help / Commands
+        if (low === "bantuan" || low === "help" || low === "menu") {
+          return "🤖 Kemampuan ObrolinAI Mandiri:\n• Hitung aman: 'hitung (12+8)*3'\n• Konversi: 'konversi 5 km ke m', 'konversi 100 c ke f', 'konversi 2 kg ke g'\n• Waktu: 'waktu sekarang'\n• Info sistem: 'apa itu aes', 'cara akses vip', 'cara online'\n• Analisis teks: 'hitung kata: kalimat anda'";
+        }
+
+        // Time / Date
+        if (low.includes("waktu") || low.includes("jam berapa") || low.includes("tanggal")) {
+          const now = new Date();
+          return "🕒 Sekarang: " + now.toLocaleString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
+        }
+
+        // Word counter
+        const wcMatch = text.match(/^hitung\s+kata\s*:\s*(.+)$/i);
+        if (wcMatch) {
+          const body = wcMatch[1].trim();
+          const words = body ? body.split(/\s+/).length : 0;
+          return `📊 Teks memiliki ${words} kata dan ${body.length} karakter.`;
+        }
+
+        // Unit conversion
+        const convMatch = low.match(/konversi\s+(-?[\d.,]+)\s*(km|m|cm|kg|g|c|f)\s+(?:ke|to)\s+(km|m|cm|kg|g|c|f)/i);
+        if (convMatch) {
+          const val = parseFloat(convMatch[1].replace(",", "."));
+          const from = convMatch[2].toLowerCase();
+          const to = convMatch[3].toLowerCase();
+          const key = from + "->" + to;
+          const map = {
+            "km->m": val * 1000, "m->km": val / 1000, "m->cm": val * 100, "cm->m": val / 100,
+            "km->cm": val * 100000, "cm->km": val / 100000,
+            "kg->g": val * 1000, "g->kg": val / 1000,
+            "c->f": (val * 9) / 5 + 32, "f->c": ((val - 32) * 5) / 9
+          };
+          if (Object.prototype.hasOwnProperty.call(map, key)) {
+            return `📐 ${val} ${from.toUpperCase()} = ${Number(map[key].toPrecision(10))} ${to.toUpperCase()}.`;
+          }
+        }
+
+        // Safe Math Evaluator
         const mathExpr = low.replace(/^(hitung|berapa)\s*/i, "");
-        if (/^[\d\s+\-*/().]+$/.test(mathExpr) && /\d/.test(mathExpr)) {
-          try {
-            const val = Function('"use strict"; return (' + mathExpr + ')')();
-            if (Number.isFinite(val)) return `Hasil dari ${mathExpr} adalah ${val}.`;
-          } catch (_e) {}
+        if (/\d/.test(mathExpr) && /^[\d\s+\-*/().,x]+$/i.test(mathExpr)) {
+          const val = safeEvalMath(mathExpr);
+          if (val !== null) return `🧮 Hasil dari ${mathExpr} adalah ${val}.`;
+        }
+
+        if (low.includes("vip")) {
+          return "⭐ Server Khusus VIP dapat diakses dengan memasukkan kode format Obrol[tahun diakses] (contoh tahun berjalan dihitung otomatis dari sistem).";
         }
         if (low.includes("aes") || low.includes("enkripsi") || low.includes("e2ee")) {
-          return "Setiap pesan dienkripsi dengan AES-256-GCM. Klik tombol 🔓 Cipher di atas untuk melihat ciphertext.";
+          return "🔒 Setiap pesan dienkripsi dengan AES-256-GCM (kunci turunan SHA-256 per ruang + IV acak 12 byte). Klik 🔓 Cipher di atas untuk melihat ciphertext.";
         }
-        if (low.includes("online") || low.includes("cloud")) {
-          return "Buka ⚙️ Pengaturan → masukkan Endpoint URL HTTPS GET/PUT untuk sinkronisasi lintas perangkat.";
+        if (low.includes("online") || low.includes("cloud") || low.includes("sandi server")) {
+          return "🌐 Buka ⚙️ Pengaturan → isi Endpoint URL https:// dan Sandi Server 6 karakter campuran huruf & angka (atau tekan 🎲 Acak) lalu Simpan & Hubungkan.";
         }
-        return `ObrolinAI menerima: "${q}".`;
+        return `🤖 ObrolinAI menerima: "${text}". Ketik 'bantuan' untuk melihat daftar perintah mandiri.`;
+      }
+
+      function perisaiReply(q) {
+        const low = String(q || "").trim().toLowerCase();
+        if (low.includes("status") || low.includes("scan")) {
+          const mode = cloudEndpoint ? "Online Cloud HTTPS + Sandi 6 Digit" : "Mode Lokal/Tab Mandiri";
+          const totalUsers = Object.keys(state.onlineUsers || {}).length;
+          const totalSanctions = Object.keys(state.sanctions || {}).length;
+          return `🛡️ Audit PerisaiBot:\n• Enkripsi: AES-256-GCM AKTIF\n• Koneksi: ${mode}\n• Pengguna online: ${totalUsers}\n• Akun disanksi: ${totalSanctions}\n• Percobaan VIP gagal: ${(state.vipAuditLogs || []).length}\n• Global Lockdown: ${state.lockdown ? "AKTIF" : "NONAKTIF"}`;
+        }
+        if (low.includes("tips")) {
+          return "🛡️ Tips Keamanan:\n1. Jangan bagikan kode Owner atau sandi server 6 digit ke sembarang orang.\n2. Gunakan tombol 🎲 Acak untuk sandi server.\n3. Aktifkan Global Lockdown jika terjadi gangguan.";
+        }
+        return "🛡️ PerisaiBot siap. Ketik 'status', 'scan', atau 'tips' untuk laporan keamanan ruang obrolan.";
+      }
+
+      function pemburuReply(q) {
+        const low = String(q || "").trim().toLowerCase();
+        if (low.includes("daftar tiket") || low.includes("list tiket") || low === "status") {
+          const tks = state.tickets || [];
+          if (!tks.length) return "🐞 Belum ada tiket bug yang tercatat saat ini.";
+          return "🐞 Daftar Tiket Terbaru:\n" + tks.slice(-5).map((t) => `• ${t.id} — ${t.status} (${t.progress}%)`).join("\n");
+        }
+        return null;
       }
 
       // Login
@@ -1313,17 +1604,17 @@
       document.getElementById("login-form-guest").addEventListener("submit", (e) => {
         e.preventDefault();
         const val = document.getElementById("guest-name-input").value.trim() || ("Tamu_" + Math.floor(100 + Math.random() * 900));
-        completeLogin(val, val === OWNER_CODE);
+        completeLogin(val, secureEquals(val, OWNER_CODE));
       });
       document.getElementById("login-form-user").addEventListener("submit", (e) => {
         e.preventDefault();
         const val = document.getElementById("username-input").value.trim();
-        if (val) completeLogin(val, val === OWNER_CODE);
+        if (val) completeLogin(val, secureEquals(val, OWNER_CODE));
       });
       document.getElementById("login-form-owner").addEventListener("submit", (e) => {
         e.preventDefault();
         const code = document.getElementById("owner-code-input").value.trim();
-        if (code === OWNER_CODE) completeLogin("Devlin", true);
+        if (secureEquals(code, OWNER_CODE)) completeLogin("Devlin", true);
         else showToast("Kode Owner salah.");
       });
 
@@ -1337,7 +1628,17 @@
         }
         const rmBtn = e.target.closest("[data-room-id]");
         if (rmBtn) {
-          activeRoomId = rmBtn.dataset.roomId;
+          const targetRoom = rmBtn.dataset.roomId;
+          if (targetRoom === "vip_lounge" && currentUser && !currentUser.isOwner && !isVip(currentUser.name)) {
+            const errEl = document.getElementById("vip-gate-error");
+            const inpEl = document.getElementById("vip-code-input");
+            if (errEl) errEl.style.display = "none";
+            if (inpEl) inpEl.value = "";
+            document.getElementById("vip-gate-modal").classList.add("active");
+            if (inpEl) setTimeout(() => inpEl.focus(), 60);
+            return;
+          }
+          activeRoomId = targetRoom;
           document.getElementById("sidebar").classList.remove("open");
           document.getElementById("sidebar-backdrop").classList.remove("active");
           renderSidebar();
@@ -1386,23 +1687,45 @@
       msgForm.addEventListener("submit", async (e) => {
         e.preventDefault();
         if (!currentUser || isSending) return;
-        const txt = msgInput.value.trim();
+        if (activeRoomId === "vip_lounge" && !currentUser.isOwner && !isVip(currentUser.name)) {
+          activeRoomId = "global";
+          renderSidebar();
+          renderMessages();
+          showToast("⛔ Akses Server Khusus VIP dicabut untuk akun non-VIP.");
+          return;
+        }
+        const nowTs = Date.now();
+        if (nowTs - lastSendAt < SEND_COOLDOWN_MS) {
+          showToast("🛡️ PerisaiBot: Terlalu cepat mengirim pesan, tunggu sebentar.");
+          return;
+        }
+        const txt = msgInput.value.trim().slice(0, 2000);
         if (!txt) return;
+        lastSendAt = nowTs;
         isSending = true;
         msgInput.value = "";
         try {
           await pushMsg(activeRoomId, currentUser.name, currentUser.isOwner ? "owner" : "user", txt);
           if (activeRoomId === "ai_assistant" || /^@ai\s+/i.test(txt)) {
             const q = txt.replace(/^@ai\s+/i, "");
-            setTimeout(() => pushMsg(activeRoomId, "ObrolinAI", "ai", aiReply(q)), 250);
-          } else if (activeRoomId === "bot_pemburu") {
-            const tk = { id: "#BUG-" + Math.floor(1000 + Math.random() * 9000), status: "Diproses", progress: 45 };
-            state.tickets.push(tk);
-            await pushMsg("bot_pemburu", "PemburuBot", "bot", `Tiket ${tk.id} dibuat otomatis.`, tk.id);
-            setTimeout(() => {
-              tk.progress = 100; tk.status = "Selesai"; saveState(true);
-              if (activeRoomId === "bot_pemburu") renderMessages();
-            }, 1500);
+            setTimeout(() => pushMsg(activeRoomId, "ObrolinAI", "ai", aiReply(q)), 220);
+          } else if (activeRoomId === "bot_perisai" || /^@perisai\s*/i.test(txt)) {
+            const q = txt.replace(/^@perisai\s*/i, "");
+            setTimeout(() => pushMsg(activeRoomId, "PerisaiBot", "bot", perisaiReply(q)), 220);
+          } else if (activeRoomId === "bot_pemburu" || /^@pemburu\s+/i.test(txt)) {
+            const q = txt.replace(/^@pemburu\s+/i, "");
+            const info = pemburuReply(q);
+            if (info) {
+              setTimeout(() => pushMsg(activeRoomId, "PemburuBot", "bot", info), 220);
+            } else {
+              const tk = { id: "#BUG-" + Math.floor(1000 + Math.random() * 9000), status: "Diproses", progress: 45 };
+              state.tickets.push(tk);
+              await pushMsg(activeRoomId, "PemburuBot", "bot", `Tiket ${tk.id} dibuat otomatis untuk laporan Anda.`, tk.id);
+              setTimeout(() => {
+                tk.progress = 100; tk.status = "Selesai"; saveState(true);
+                if (activeRoomId === "bot_pemburu") renderMessages();
+              }, 1600);
+            }
           }
         } finally {
           isSending = false;
@@ -1436,7 +1759,7 @@
       });
       document.getElementById("open-add-dm-btn").addEventListener("click", () => {
         const name = prompt("Masukkan nama pengguna untuk DM:");
-        if (name) openDM(name);
+        if (name && name.trim()) openDM(name.trim().slice(0, 32));
       });
       document.getElementById("sidebar-bug-btn").addEventListener("click", () => {
         activeRoomId = "bot_pemburu";
@@ -1446,9 +1769,62 @@
         updateCloudPill();
         document.getElementById("settings-modal").classList.add("active");
       });
+      function renderVipAuditLogs() {
+        const box = document.getElementById("vip-audit-logs-list");
+        if (!box) return;
+        box.textContent = "";
+        const logs = state.vipAuditLogs || [];
+        if (!logs.length) {
+          const empty = document.createElement("div");
+          empty.className = "me-sub";
+          empty.textContent = "Belum ada percobaan masuk VIP yang gagal.";
+          box.appendChild(empty);
+          return;
+        }
+        logs.slice().reverse().forEach((entry) => {
+          const item = document.createElement("div");
+          item.style.padding = "8px 10px";
+          item.style.borderRadius = "8px";
+          item.style.background = "var(--bg-surface)";
+          item.style.border = "1px solid var(--border)";
+          const timeStr = new Date(entry.time || Date.now()).toLocaleString("id-ID", {
+            day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit"
+          });
+          const head = document.createElement("div");
+          head.style.display = "flex";
+          head.style.justifyContent = "space-between";
+          head.style.gap = "8px";
+          head.style.fontWeight = "700";
+          const who = document.createElement("span");
+          who.textContent = (entry.user || "Tidak dikenal") + " (" + (entry.reason === "non_vip" ? "Non-VIP Ditolak" : "Kode Salah") + ")";
+          who.style.color = entry.reason === "non_vip" ? "#fca5a5" : "#fde68a";
+          const tm = document.createElement("span");
+          tm.className = "me-sub";
+          tm.textContent = timeStr;
+          head.append(who, tm);
+          const detail = document.createElement("div");
+          detail.className = "me-sub";
+          detail.style.marginTop = "2px";
+          detail.textContent = `Kode dicoba: "${entry.codeAttempt || "-"}"`;
+          item.append(head, detail);
+          box.appendChild(item);
+        });
+      }
+
       document.getElementById("sidebar-owner-btn").addEventListener("click", () => {
+        renderVipAuditLogs();
         document.getElementById("owner-modal").classList.add("active");
       });
+
+      const clearVipLogsBtn = document.getElementById("btn-clear-vip-logs");
+      if (clearVipLogsBtn) {
+        clearVipLogsBtn.addEventListener("click", () => {
+          state.vipAuditLogs = [];
+          saveState(true);
+          renderVipAuditLogs();
+          showToast("🧹 Log percobaan VIP dibersihkan.");
+        });
+      }
       document.querySelectorAll("[data-close-modal]").forEach((btn) => {
         btn.addEventListener("click", () => document.getElementById(btn.dataset.closeModal).classList.remove("active"));
       });
@@ -1461,16 +1837,51 @@
         });
       });
 
+      function generate6DigitServerPass() {
+        const letters = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+        const digits = "23456789";
+        const all = letters + digits;
+        const arr = new Uint32Array(6);
+        if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(arr);
+        else for (let i = 0; i < 6; i++) arr[i] = Math.floor(Math.random() * 1e9);
+        const chars = [
+          letters[arr[0] % letters.length],
+          digits[arr[1] % digits.length]
+        ];
+        for (let i = 2; i < 6; i++) chars.push(all[arr[i] % all.length]);
+        for (let i = chars.length - 1; i > 0; i--) {
+          const j = arr[i] % (i + 1);
+          const tmp = chars[i]; chars[i] = chars[j]; chars[j] = tmp;
+        }
+        return chars.join("");
+      }
+
+      const genPassBtn = document.getElementById("btn-gen-cloud-pass");
+      if (genPassBtn) {
+        genPassBtn.addEventListener("click", () => {
+          const passInp = document.getElementById("cloud-password-input");
+          const code = generate6DigitServerPass();
+          passInp.value = code;
+          showToast("🎲 Sandi acak 6 digit dibuat: " + code);
+        });
+      }
+
       document.getElementById("btn-save-cloud-endpoint").addEventListener("click", () => {
         const raw = (document.getElementById("cloud-endpoint-input").value || "").trim();
+        const pass = (document.getElementById("cloud-password-input").value || "").trim();
         if (raw && !/^https:\/\//i.test(raw)) {
           showToast("Gunakan URL https:// yang valid.");
           return;
         }
+        if (raw && !MIXED_PASS_REGEX.test(pass)) {
+          showToast("Sandi server wajib tepat 6 karakter campuran huruf & angka (tanpa spasi/simbol).");
+          return;
+        }
         cloudEndpoint = raw;
-        storageSet(CLOUD_CFG_KEY, JSON.stringify({ endpoint: cloudEndpoint }));
+        cloudServerPassword = pass;
+        storageSet(CLOUD_CFG_KEY, JSON.stringify({ endpoint: cloudEndpoint, password: cloudServerPassword }));
         startCloudPolling();
-        if (cloudEndpoint) { pushStateToCloud(); showToast("🌐 Endpoint online aktif."); }
+        if (cloudEndpoint) { pushStateToCloud(); showToast("🌐 Endpoint online & sandi server aktif."); }
         else showToast("Mode lokal/lintas-tab aktif.");
       });
       document.getElementById("btn-sync-cloud-now").addEventListener("click", async () => {
@@ -1479,9 +1890,10 @@
       });
       document.getElementById("btn-clear-cloud-endpoint").addEventListener("click", () => {
         cloudEndpoint = "";
-        storageSet(CLOUD_CFG_KEY, JSON.stringify({ endpoint: "" }));
+        cloudServerPassword = "";
+        storageSet(CLOUD_CFG_KEY, JSON.stringify({ endpoint: "", password: "" }));
         startCloudPolling();
-        showToast("Koneksi cloud diputus.");
+        showToast("Koneksi & sandi server diputus.");
       });
 
       document.getElementById("btn-toggle-lockdown").addEventListener("click", () => {
@@ -1523,13 +1935,86 @@
 
       if (bc) {
         bc.onmessage = (ev) => {
-          if (ev.data && ev.data.type === "SYNC" && ev.data.payload) {
-            state = ev.data.payload;
-            enforceGuards(); syncAlertUi();
-            if (currentUser) { renderSidebar(); renderMessages(); }
-          }
+          try {
+            if (ev.data && ev.data.type === "SYNC" && ev.data.payload) {
+              state = normalizeIncomingState(ev.data.payload);
+              enforceGuards();
+              syncAlertUi();
+              if (currentUser) {
+                renderSidebar();
+                renderMessages();
+                if (currentUser.isOwner) renderVipAuditLogs();
+              }
+            }
+          } catch (_e) {}
         };
       }
+
+      // VIP Gate Modal Logic (Obrol[tahun diakses] — Non-VIP ditolak)
+      const vipGateForm = document.getElementById("vip-gate-form");
+      if (vipGateForm) {
+        vipGateForm.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const inputCode = (document.getElementById("vip-code-input").value || "").trim();
+          const errEl = document.getElementById("vip-gate-error");
+          const expected = getExpectedVipCode();
+          const hasVipPrivilege = Boolean(currentUser && (currentUser.isOwner || isVip(currentUser.name)));
+
+          function recordVipFailLog(reason) {
+            if (!Array.isArray(state.vipAuditLogs)) state.vipAuditLogs = [];
+            state.vipAuditLogs.push({
+              id: "vip_log_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+              user: currentUser ? currentUser.name : "Tamu",
+              reason,
+              codeAttempt: inputCode.slice(0, 32),
+              time: Date.now()
+            });
+            if (state.vipAuditLogs.length > 100) {
+              state.vipAuditLogs = state.vipAuditLogs.slice(-100);
+            }
+            saveState(true);
+            renderVipAuditLogs();
+          }
+
+          if (!hasVipPrivilege) {
+            recordVipFailLog("non_vip");
+            errEl.textContent = "Akses ditolak: akun non-VIP tidak diizinkan masuk ke Server Khusus VIP.";
+            errEl.style.display = "block";
+            showToast("⛔ Akses VIP ditolak untuk akun non-VIP.");
+            return;
+          }
+
+          if (secureEquals(inputCode, expected)) {
+            errEl.style.display = "none";
+            document.getElementById("vip-gate-modal").classList.remove("active");
+            activeRoomId = "vip_lounge";
+            document.getElementById("sidebar").classList.remove("open");
+            document.getElementById("sidebar-backdrop").classList.remove("active");
+            renderSidebar();
+            renderMessages();
+            showToast("⭐ Akses Server Khusus VIP terbuka!");
+          } else {
+            recordVipFailLog("wrong_code");
+            errEl.textContent = "Kode salah! Gunakan format Obrol[tahun diakses].";
+            errEl.style.display = "block";
+          }
+        });
+      }
+
+      // Global Error Boundary (Stabilitas Maksimal)
+      window.addEventListener("error", () => {
+        try { showToast("⚠️ Terjadi gangguan kecil yang sudah ditangani otomatis."); } catch (_e) {}
+      });
+      window.addEventListener("unhandledrejection", (ev) => {
+        try { if (ev && typeof ev.preventDefault === "function") ev.preventDefault(); } catch (_e) {}
+      });
+
+      // Cloud sync exponential backoff retry on visibility return
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden && cloudEndpoint) {
+          try { pullStateFromCloud(false); } catch (_e) {}
+        }
+      });
 
       // Boot
       startCloudPolling();

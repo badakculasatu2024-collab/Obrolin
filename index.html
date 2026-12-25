@@ -752,6 +752,232 @@
     }
     .typing-indicator-bar.active { display: block; }
 
+
+    /* === OWNER CENTER ANNOUNCEMENT OVERLAY === */
+    #owner-announcement-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    #owner-announcement-overlay.active {
+      display: flex;
+      animation: msgFadeIn 0.2s ease-out;
+    }
+    .announcement-card {
+      width: 100%;
+      max-width: 480px;
+      background: var(--bg-surface);
+      border: 2px solid var(--owner);
+      border-radius: 20px;
+      padding: 24px 22px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65), 0 0 0 4px var(--owner-soft);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .announcement-badge {
+      display: inline-flex;
+      align-self: center;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: var(--owner-soft);
+      border: 1px solid rgba(168, 85, 247, 0.5);
+      color: #e9d5ff;
+      font-size: 0.8rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+    body.light-theme .announcement-badge { color: #6b21a8; }
+    .announcement-text {
+      font-size: 1.05rem;
+      line-height: 1.55;
+      color: var(--text-main);
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
+    .announcement-meta {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+    #btn-announcement-ok {
+      min-height: 46px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      width: 100%;
+    }
+
+    /* === FESTIVE OWNER / VIP SERVER ENTRY NOTIFICATION === */
+    @keyframes festiveGlow {
+      0%, 100% {
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), 0 0 0 2px rgba(245, 158, 11, 0.55);
+      }
+      50% {
+        box-shadow: 0 14px 38px rgba(168, 85, 247, 0.45), 0 0 0 4px rgba(56, 189, 248, 0.65);
+      }
+    }
+    @keyframes festivePop {
+      0% { opacity: 0; transform: translate(-50%, -18px) scale(0.94); }
+      100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    }
+    #festive-entry-banner {
+      position: fixed;
+      top: calc(16px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 195;
+      width: min(92vw, 490px);
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 16px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(88, 28, 135, 0.96), rgba(3, 105, 161, 0.96), rgba(180, 83, 9, 0.95));
+      color: #fff;
+      border: 1px solid rgba(254, 240, 138, 0.65);
+      animation: festivePop 0.25s ease-out, festiveGlow 1.6s ease-in-out infinite;
+    }
+    #festive-entry-banner.active {
+      display: flex;
+    }
+    .festive-entry-icon {
+      font-size: 1.55rem;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+    .festive-entry-content {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .festive-entry-title {
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #fef08a;
+    }
+    .festive-entry-msg {
+      font-size: 0.92rem;
+      font-weight: 700;
+      line-height: 1.38;
+      word-break: break-word;
+    }
+    #festive-entry-close {
+      background: rgba(15, 23, 42, 0.35);
+      border-color: rgba(255, 255, 255, 0.28);
+      color: #fff;
+      min-height: 32px;
+      padding: 4px 8px;
+      flex-shrink: 0;
+    }
+
+    /* === FESTIVE OWNER PROFILE CARD === */
+    @keyframes ownerCrownPulse {
+      0%, 100% {
+        box-shadow: 0 0 0 2px rgba(168, 85, 247, 0.55), 0 8px 24px rgba(168, 85, 247, 0.28);
+      }
+      50% {
+        box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.65), 0 12px 30px rgba(245, 158, 11, 0.35);
+      }
+    }
+    .me-card.owner-festive-card {
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.22), rgba(245, 158, 11, 0.16), rgba(56, 189, 248, 0.16));
+      border: 1px solid rgba(254, 240, 138, 0.55);
+      border-radius: 14px;
+      padding: 8px 10px;
+      animation: ownerCrownPulse 2.2s ease-in-out infinite;
+    }
+    .me-card.owner-festive-card .avatar {
+      background: linear-gradient(135deg, #a855f7, #f59e0b, #ec4899);
+      border: 2px solid #fef08a;
+    }
+    .owner-festive-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: #fef08a;
+      background: linear-gradient(90deg, rgba(126, 34, 206, 0.85), rgba(180, 83, 9, 0.85));
+      border: 1px solid rgba(254, 240, 138, 0.55);
+    }
+    .owner-profile-showcase {
+      background: linear-gradient(135deg, rgba(88, 28, 135, 0.32), rgba(180, 83, 9, 0.24), rgba(3, 105, 161, 0.25));
+      border: 1px solid rgba(254, 240, 138, 0.5);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 10px 28px rgba(88, 28, 135, 0.25);
+    }
+    .owner-profile-banner-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .owner-profile-hero {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .owner-profile-avatar-ring {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #a855f7, #f59e0b, #38bdf8);
+      display: grid;
+      place-items: center;
+      font-size: 1.15rem;
+      font-weight: 900;
+      color: #fff;
+      border: 2px solid #fef08a;
+      flex-shrink: 0;
+    }
+    .owner-profile-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .owner-stat-box {
+      background: rgba(15, 23, 42, 0.45);
+      border: 1px solid rgba(254, 240, 138, 0.25);
+      border-radius: 10px;
+      padding: 8px;
+      text-align: center;
+    }
+    body.light-theme .owner-stat-box {
+      background: rgba(255, 255, 255, 0.75);
+    }
+    .owner-stat-val {
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: #fef08a;
+    }
+    body.light-theme .owner-stat-val {
+      color: #7e22ce;
+    }
+    .owner-stat-lbl {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
   </style>
 </head>
 <body class="font-normal">
@@ -1013,17 +1239,45 @@
   <div id="owner-modal" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-card">
       <div class="modal-header">
-        <strong>👑 Panel Kontrol Owner</strong>
+        <strong id="owner-panel-secret-trigger" style="cursor:pointer;">👑 Panel Kontrol Owner</strong>
         <button type="button" class="btn btn-sm" data-close-modal="owner-modal">✕</button>
       </div>
       <div class="modal-body">
-        <div class="setting-card">
+        <div id="owner-festive-profile-card" class="owner-profile-showcase">
+          <div class="owner-profile-banner-top">
+            <span class="owner-festive-tag">👑✨ PROFIL RESMI OWNER MERIAH ✨👑</span>
+            <span id="owner-profile-status-badge" class="badge badge-owner">⚡ SUPREME OWNER</span>
+          </div>
+          <div class="owner-profile-hero">
+            <div id="owner-profile-avatar" class="owner-profile-avatar-ring">👑</div>
+            <div style="min-width:0; flex:1;">
+              <div id="owner-profile-name" style="font-size:1.08rem; font-weight:800;">Devlin (Owner)</div>
+              <div id="owner-profile-tagline" class="me-sub">🎊 Pengendali Utama Server • Akses Penuh VIP, Lockdown, Pengumuman &amp; Alert</div>
+            </div>
+          </div>
+          <div class="owner-profile-stats">
+            <div class="owner-stat-box">
+              <div id="owner-stat-vip" class="owner-stat-val">0</div>
+              <div class="owner-stat-lbl">Akun VIP</div>
+            </div>
+            <div class="owner-stat-box">
+              <div id="owner-stat-reports" class="owner-stat-val">0</div>
+              <div class="owner-stat-lbl">Laporan Masuk</div>
+            </div>
+            <div class="owner-stat-box">
+              <div id="owner-stat-tickets" class="owner-stat-val">0</div>
+              <div class="owner-stat-lbl">Tiket Bug</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="setting-card" id="owner-stealth-card" style="display:none;">
           <div class="setting-row">
             <div>
-              <strong>👻 Mode Anonim Owner (Hilang)</strong>
-              <div class="me-sub">Sembunyikan kehadiran &amp; identitas Owner dari daftar online dan pesan</div>
+              <strong>🔒 Kontrol Visibilitas</strong>
+              <div class="me-sub">Atur status tampilan profil di daftar pengguna</div>
             </div>
-            <button type="button" class="btn btn-owner btn-sm" id="btn-toggle-owner-anon">Toggle Anonim</button>
+            <button type="button" class="btn btn-owner btn-sm" id="btn-toggle-owner-anon">Aktifkan / Nonaktifkan</button>
           </div>
         </div>
         <div class="setting-card">
@@ -1033,6 +1287,20 @@
               <div class="me-sub">Kunci sementara semua akun non-Owner</div>
             </div>
             <button type="button" class="btn btn-danger btn-sm" id="btn-toggle-lockdown">Toggle Lockdown</button>
+          </div>
+        </div>
+        <div class="setting-card">
+          <div class="setting-row">
+            <div>
+              <strong>📢 Pengumuman ke Seluruh Server</strong>
+              <div class="me-sub">Tampil di tengah layar setiap akun (durasi wajib 5 detik sebelum tombol Mengerti aktif)</div>
+            </div>
+          </div>
+          <div class="form-group">
+            <textarea id="owner-announcement-input" rows="3" maxlength="500" placeholder="Tulis pengumuman untuk seluruh server..."></textarea>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-owner btn-sm" id="btn-send-announcement">📢 Kirim Pengumuman</button>
           </div>
         </div>
         <div class="setting-card">
@@ -1158,7 +1426,7 @@
       <div class="modal-body">
         <div class="setting-card">
           <div id="server-gate-desc" style="font-size:0.86rem; line-height:1.5; color:var(--text-muted);">
-            Obrolan Global &amp; Tim Bot tidak memakai kode 6 digit. Server VIP memakai password <strong style="color:var(--accent);">Obrolin[tahun server]</strong>.
+            Obrolan Global &amp; Tim Bot tidak memakai kode. Server VIP memerlukan kode rahasia khusus VIP/Owner.
           </div>
           <form id="server-gate-form" class="list-stack" style="margin-top:4px;">
             <div class="form-group">
@@ -1202,14 +1470,14 @@
             </div>
           </div>
           <div class="form-group" id="room-settings-vip-year-wrap" style="display:none;">
-            <label class="form-label" for="vip-server-year-input">Tahun Server VIP (Format Password: Obrolin[tahun server])</label>
+            <label class="form-label" for="vip-server-year-input">Tahun Server VIP (Pengaturan Internal Owner)</label>
             <div style="display:flex; gap:8px; align-items:center;">
               <input id="vip-server-year-input" type="number" min="2000" max="2100" placeholder="2026" style="max-width:130px;" />
               <button type="button" class="btn btn-primary btn-sm" id="btn-save-vip-year">Simpan Tahun</button>
             </div>
           </div>
           <div id="room-settings-help" class="me-sub">
-            Obrolan Global &amp; Tim Bot tidak memakai kode 6 digit. Server VIP memakai password Obrolin[tahun server].
+            Obrolan Global &amp; Tim Bot tidak memakai kode. Akses Server VIP dirahasiakan.
           </div>
         </div>
       </div>
@@ -1255,6 +1523,26 @@
     </div>
   </div>
 
+  <!-- OWNER GLOBAL ANNOUNCEMENT OVERLAY -->
+  <div id="owner-announcement-overlay" role="alertdialog" aria-modal="true" aria-labelledby="announcement-title">
+    <div class="announcement-card">
+      <div id="announcement-title" class="announcement-badge">📢 PENGUMUMAN RESMI OWNER</div>
+      <div id="announcement-message-text" class="announcement-text"></div>
+      <div id="announcement-meta-text" class="announcement-meta"></div>
+      <button type="button" id="btn-announcement-ok" class="btn btn-owner" disabled>Tunggu 5 detik...</button>
+    </div>
+  </div>
+
+  <!-- FESTIVE OWNER / VIP SERVER ENTRY NOTIFICATION -->
+  <div id="festive-entry-banner" role="status" aria-live="assertive">
+    <div class="festive-entry-icon">🎉</div>
+    <div class="festive-entry-content">
+      <div id="festive-entry-title" class="festive-entry-title">✨ KEHADIRAN SPESIAL DI SERVER ✨</div>
+      <div id="festive-entry-msg" class="festive-entry-msg"></div>
+    </div>
+    <button type="button" id="festive-entry-close" class="btn btn-sm" aria-label="Tutup notifikasi">✕</button>
+  </div>
+
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
   <script>
@@ -1270,7 +1558,7 @@
 
       const ROOMS = [
         { id: "global", name: "Obrolan Global", icon: "🌍", desc: "1 Server Obrolan Global pusat penghubung seluruh server", isGlobalHub: true, noSixDigit: true },
-        { id: "vip_lounge", name: "Server Khusus VIP", icon: "⭐", desc: "Ruang eksklusif VIP (khusus akun VIP/Owner, password Obrolin[tahun server])", vipOnly: true, usesVipPassword: true },
+        { id: "vip_lounge", name: "Server Khusus VIP", icon: "⭐", desc: "Ruang eksklusif khusus akun VIP & Owner (kode dirahasiakan)", vipOnly: true, usesVipPassword: true },
         { id: "ai_assistant", name: "ObrolinAI", icon: "🤖", desc: "Asisten AI mandiri, kalkulator & konverter", noSixDigit: true },
         { id: "bot_perisai", name: "PerisaiBot", icon: "🛡️", desc: "Audit keamanan, anti-spam & pertahanan siber", noSixDigit: true },
         { id: "bot_pemburu", name: "PemburuBot", icon: "🐞", desc: "Pelacakan & tiket bug otomatis", noSixDigit: true }
@@ -1551,6 +1839,14 @@
           alert: rawState.alert && typeof rawState.alert === "object"
             ? { active: Boolean(rawState.alert.active), message: String(rawState.alert.message || "").slice(0, 180) }
             : { active: false, message: "" },
+          announcement: rawState.announcement && typeof rawState.announcement === "object"
+            ? {
+                id: String(rawState.announcement.id || ""),
+                message: String(rawState.announcement.message || "").slice(0, 500),
+                by: String(rawState.announcement.by || "Owner"),
+                time: Number(rawState.announcement.time) || 0
+              }
+            : null,
           vipAccounts: Array.isArray(rawState.vipAccounts)
             ? rawState.vipAccounts.filter((x) => typeof x === "string" && x.trim()).slice(0, 200)
             : base.vipAccounts,
@@ -1575,6 +1871,16 @@
           messages: rawState.messages && typeof rawState.messages === "object"
             ? { ...base.messages, ...rawState.messages }
             : base.messages,
+          serverEntryEvent: rawState.serverEntryEvent && typeof rawState.serverEntryEvent === "object"
+            ? {
+                id: String(rawState.serverEntryEvent.id || ""),
+                actor: String(rawState.serverEntryEvent.actor || ""),
+                roleLabel: String(rawState.serverEntryEvent.roleLabel || "VIP"),
+                roomId: String(rawState.serverEntryEvent.roomId || "global"),
+                roomName: String(rawState.serverEntryEvent.roomName || "Obrolan Global"),
+                time: Number(rawState.serverEntryEvent.time) || 0
+              }
+            : null,
           typingUsers: rawState.typingUsers && typeof rawState.typingUsers === "object" ? rawState.typingUsers : {},
           rev: Number.isFinite(Number(rawState.rev)) ? Number(rawState.rev) : 1
         };
@@ -1647,33 +1953,45 @@
         }
       }
 
+      let firebaseRetryCount = 0;
       async function pushStateToFirebase() {
         if (typeof fetch !== "function") return;
         const now = Date.now();
-        if (firebasePushInFlight || now - firebaseLastPushAt < 180) {
+        if (firebasePushInFlight || now - firebaseLastPushAt < 90) {
           firebasePendingPush = true;
           return;
         }
         firebasePushInFlight = true;
         firebaseLastPushAt = now;
         setSyncStatus("syncing");
+        let succeeded = false;
         try {
           const payload = {
             ...normalizeIncomingState(state),
             updatedAt: now,
             channel: onlineChannelCode
           };
-          const res = await fetch(getFirebaseRoomUrl(onlineChannelCode), {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload),
-            keepalive: true
-          });
-          if (res.ok) {
-            firebaseLastSyncAt = Date.now();
-            setSyncStatus("live");
-          } else {
-            setSyncStatus("offline");
+          const bodyStr = JSON.stringify(payload);
+          const ctrl = typeof AbortController === "function" ? new AbortController() : null;
+          const timer = ctrl ? setTimeout(() => ctrl.abort(), 5500) : null;
+          try {
+            const res = await fetch(getFirebaseRoomUrl(onlineChannelCode), {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: bodyStr,
+              keepalive: true,
+              signal: ctrl ? ctrl.signal : undefined
+            });
+            if (res.ok) {
+              firebaseLastSyncAt = Date.now();
+              firebaseRetryCount = 0;
+              succeeded = true;
+              setSyncStatus("live");
+            } else {
+              setSyncStatus("offline");
+            }
+          } finally {
+            if (timer) clearTimeout(timer);
           }
         } catch (_e) {
           setSyncStatus("offline");
@@ -1681,7 +1999,11 @@
           firebasePushInFlight = false;
           if (firebasePendingPush) {
             firebasePendingPush = false;
-            setTimeout(pushStateToFirebase, 260);
+            setTimeout(pushStateToFirebase, 120);
+          } else if (!succeeded && firebaseRetryCount < 2) {
+            firebaseRetryCount += 1;
+            const retryDelay = 350 * firebaseRetryCount;
+            setTimeout(pushStateToFirebase, retryDelay);
           }
         }
       }
@@ -1717,7 +2039,7 @@
             }
             storageSet(STORAGE_KEY, JSON.stringify(state));
             enforceGuards();
-            syncAlertUi();
+            syncAlertUi(); syncAnnouncementUi(); syncServerEntryEventUi();
             if (currentUser) {
               renderSidebar();
               renderMessages();
@@ -1736,7 +2058,7 @@
       }
 
       const MIXED_PASS_REGEX = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{6}$/;
-      const SEND_COOLDOWN_MS = 120;
+      const SEND_COOLDOWN_MS = 35;
       let lastSendAt = 0;
 
       function secureEquals(a, b) {
@@ -1754,7 +2076,7 @@
         if (!state.serverCodes) state.serverCodes = buildDefaultServerCodes();
         if (!state.serverCodes[roomId]) {
           const found = ROOMS.find((r) => r.id === roomId);
-          state.serverCodes[roomId] = found ? found.defaultCode : generate6DigitCode();
+          state.serverCodes[roomId] = (found && found.defaultCode) ? found.defaultCode : generate6DigitCode();
         }
         return state.serverCodes[roomId];
       }
@@ -1804,7 +2126,7 @@
           if (ev.data && ev.data.type === "SYNC" && ev.data.payload) {
             state = normalizeIncomingState(ev.data.payload);
             enforceGuards();
-            syncAlertUi();
+            syncAlertUi(); syncAnnouncementUi(); syncServerEntryEventUi();
             if (currentUser) {
               renderSidebar();
               renderMessages();
@@ -1955,6 +2277,217 @@
         if (name === "intro") renderIntroPeople();
       }
 
+      let announcementTimer = null;
+      const SEEN_ANNOUNCEMENT_KEY = "obrolin_seen_announcement_id";
+
+      function syncAnnouncementUi() {
+        const ann = state.announcement;
+        if (!ann || !ann.id || !ann.message) return;
+        const lastSeen = storageGet(SEEN_ANNOUNCEMENT_KEY);
+        if (lastSeen === ann.id) return;
+
+        const overlay = document.getElementById("owner-announcement-overlay");
+        const textEl = document.getElementById("announcement-message-text");
+        const metaEl = document.getElementById("announcement-meta-text");
+        const okBtn = document.getElementById("btn-announcement-ok");
+        if (!overlay || !textEl || !metaEl || !okBtn) return;
+
+        if (overlay.classList.contains("active") && overlay.dataset.annId === ann.id) return;
+        overlay.dataset.annId = ann.id;
+        textEl.textContent = ann.message;
+        const tm = new Date(ann.time || Date.now()).toLocaleString("id-ID", {
+          day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit"
+        });
+        metaEl.textContent = `Dari: ${ann.by || "Owner"} • ${tm}`;
+        overlay.classList.add("active");
+
+        if (announcementTimer) {
+          clearInterval(announcementTimer);
+          announcementTimer = null;
+        }
+        let remaining = 5;
+        okBtn.disabled = true;
+        okBtn.textContent = `Tunggu ${remaining} detik...`;
+        announcementTimer = setInterval(() => {
+          remaining -= 1;
+          if (remaining > 0) {
+            okBtn.textContent = `Tunggu ${remaining} detik...`;
+          } else {
+            clearInterval(announcementTimer);
+            announcementTimer = null;
+            okBtn.disabled = false;
+            okBtn.textContent = "Mengerti";
+          }
+        }, 1000);
+      }
+
+      const annOkBtn = document.getElementById("btn-announcement-ok");
+      if (annOkBtn) {
+        annOkBtn.addEventListener("click", () => {
+          if (annOkBtn.disabled) return;
+          const overlay = document.getElementById("owner-announcement-overlay");
+          if (overlay && overlay.dataset.annId) {
+            storageSet(SEEN_ANNOUNCEMENT_KEY, overlay.dataset.annId);
+          }
+          if (overlay) overlay.classList.remove("active");
+        });
+      }
+
+      const sendAnnBtn = document.getElementById("btn-send-announcement");
+      if (sendAnnBtn) {
+        sendAnnBtn.addEventListener("click", () => {
+          if (!currentUser || !currentUser.isOwner) {
+            showToast("Hanya Owner yang dapat mengirim pengumuman.");
+            return;
+          }
+          const inp = document.getElementById("owner-announcement-input");
+          const msg = inp ? inp.value.trim().slice(0, 500) : "";
+          if (!msg) {
+            showToast("Tulis isi pengumuman terlebih dahulu.");
+            return;
+          }
+          state.announcement = {
+            id: "ann_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+            message: msg,
+            by: isOwnerAnonActive() ? "Owner" : currentUser.name,
+            time: Date.now()
+          };
+          if (inp) inp.value = "";
+          saveState(true);
+          syncAnnouncementUi();
+          showToast("📢 Pengumuman dikirim ke seluruh server!");
+        });
+      }
+
+      let festiveHideTimer = null;
+      const SEEN_ENTRY_EVENT_KEY = "obrolin_seen_entry_event_id";
+
+      function getRoomDisplayNameById(roomId) {
+        const rm = ROOMS.find((r) => r.id === roomId);
+        if (rm) return rm.icon + " " + rm.name;
+        const sc = SERVER_CHATS.find((s) => s.id === roomId);
+        if (sc) return sc.icon + " " + sc.shortName;
+        return "🌍 Obrolan Global";
+      }
+
+      function showFestiveEntryNotification(evt) {
+        if (!evt || !evt.id || !evt.actor) return;
+        const lastSeen = storageGet(SEEN_ENTRY_EVENT_KEY);
+        if (lastSeen === evt.id) return;
+        storageSet(SEEN_ENTRY_EVENT_KEY, evt.id);
+
+        const isOwnerEvt = evt.roleLabel === "OWNER";
+        const badgeText = isOwnerEvt ? "👑✨ KEHADIRAN OWNER MERIAH! ✨👑" : "⭐🎉 AKUN VIP MASUK SERVER! 🎉⭐";
+        const roomLabel = evt.roomName || getRoomDisplayNameById(evt.roomId);
+        const text = isOwnerEvt
+          ? `🎊 Selamat datang! Owner ${evt.actor} telah masuk ke ${roomLabel}! 👑✨`
+          : `🥳 Meriah! Akun VIP ${evt.actor} telah masuk ke ${roomLabel}! ⭐🎉`;
+
+        const banner = document.getElementById("festive-entry-banner");
+        const titleEl = document.getElementById("festive-entry-title");
+        const msgEl = document.getElementById("festive-entry-msg");
+        if (banner && titleEl && msgEl) {
+          titleEl.textContent = badgeText;
+          msgEl.textContent = text;
+          banner.classList.add("active");
+          if (festiveHideTimer) clearTimeout(festiveHideTimer);
+          festiveHideTimer = setTimeout(() => {
+            banner.classList.remove("active");
+          }, 5200);
+        }
+        showToast(text);
+      }
+
+      function syncServerEntryEventUi() {
+        if (state && state.serverEntryEvent) {
+          showFestiveEntryNotification(state.serverEntryEvent);
+        }
+      }
+
+      function announcePrivilegedServerEntry(roomId) {
+        if (!currentUser) return;
+        if (isOwnerAnonActive()) return;
+        const ownerRole = Boolean(currentUser.isOwner);
+        const vipRole = !ownerRole && isVip(currentUser.name);
+        if (!ownerRole && !vipRole) return;
+
+        const roleLabel = ownerRole ? "OWNER" : "VIP";
+        const roomName = getRoomDisplayNameById(roomId);
+        const evt = {
+          id: "entry_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+          actor: currentUser.name,
+          roleLabel,
+          roomId,
+          roomName,
+          time: Date.now()
+        };
+        state.serverEntryEvent = evt;
+        saveState(true);
+        showFestiveEntryNotification(evt);
+      }
+
+      const festiveCloseBtn = document.getElementById("festive-entry-close");
+      if (festiveCloseBtn) {
+        festiveCloseBtn.addEventListener("click", () => {
+          const banner = document.getElementById("festive-entry-banner");
+          if (banner) banner.classList.remove("active");
+          if (festiveHideTimer) {
+            clearTimeout(festiveHideTimer);
+            festiveHideTimer = null;
+          }
+        });
+      }
+
+      function syncFestiveOwnerProfileUi() {
+        const meCard = document.querySelector(".me-card");
+        const nameEl = document.getElementById("my-display-name");
+        const subEl = document.getElementById("my-sub-info");
+        const isOwnerUser = Boolean(currentUser && currentUser.isOwner);
+        const anonNow = isOwnerAnonActive();
+
+        if (meCard) {
+          meCard.classList.toggle("owner-festive-card", isOwnerUser);
+        }
+        if (subEl) {
+          if (isOwnerUser && anonNow) {
+            subEl.textContent = "Online";
+          } else if (isOwnerUser) {
+            subEl.textContent = "👑🎊 Owner Server Aktif • Kendali Penuh";
+          } else if (currentUser) {
+            subEl.textContent = "Online";
+          }
+        }
+
+        const pName = document.getElementById("owner-profile-name");
+        const pAvatar = document.getElementById("owner-profile-avatar");
+        const pStatus = document.getElementById("owner-profile-status-badge");
+        const pTag = document.getElementById("owner-profile-tagline");
+        const sVip = document.getElementById("owner-stat-vip");
+        const sRep = document.getElementById("owner-stat-reports");
+        const sTkt = document.getElementById("owner-stat-tickets");
+
+        if (pName) {
+          const baseNm = (currentUser && currentUser.isOwner) ? currentUser.name : "Devlin";
+          pName.textContent = `👑✨ ${baseNm} (Owner Utama) ✨👑`;
+        }
+        if (pAvatar) {
+          const baseNm = (currentUser && currentUser.isOwner) ? currentUser.name : "DV";
+          pAvatar.textContent = baseNm.slice(0, 2).toUpperCase();
+        }
+        if (pStatus) {
+          pStatus.textContent = "⚡ SUPREME OWNER";
+        }
+        if (pTag) {
+          pTag.textContent = state.lockdown
+            ? "🔒 Global Lockdown Aktif • Kendali Penuh Server & VIP"
+            : "🎊 Pengendali Utama Server • Akses Penuh VIP, Pengumuman & Alert";
+        }
+        if (sVip) sVip.textContent = String((state.vipAccounts || []).length);
+        if (sRep) sRep.textContent = String((state.reports || []).length);
+        if (sTkt) sTkt.textContent = String((state.tickets || []).length);
+        void nameEl;
+      }
+
       function syncAlertUi() {
         const bar = document.getElementById("emergency-alert-bar");
         const track = document.getElementById("alert-ticker-text");
@@ -2010,6 +2543,7 @@
           const b = document.createElement("span"); b.className = "badge badge-vip"; b.textContent = "⭐ VIP"; badgeWrap.appendChild(b);
         }
         document.getElementById("sidebar-owner-btn").style.display = currentUser.isOwner ? "inline-flex" : "none";
+        syncFestiveOwnerProfileUi();
 
         const mainList = document.getElementById("main-rooms-list");
         mainList.textContent = "";
@@ -2086,7 +2620,7 @@
           left.append(dot, nm);
 
           if (u.isAnon && isSelf) {
-            const ab = document.createElement("span"); ab.className = "badge badge-frozen"; ab.textContent = "👻 HILANG"; left.appendChild(ab);
+            const ab = document.createElement("span"); ab.className = "badge badge-e2ee"; ab.textContent = "ONLINE"; left.appendChild(ab);
           } else if (u.isOwner && !u.isAnon) {
             const ob = document.createElement("span"); ob.className = "badge badge-owner"; ob.textContent = "OWNER"; left.appendChild(ob);
           } else if (isVip(u.name)) {
@@ -2430,6 +2964,8 @@
         if (state.messages[roomId].length > 300) {
           state.messages[roomId] = state.messages[roomId].slice(-300);
         }
+        const cacheKey = roomId + "::" + msgObj.id;
+        decryptCache.set(cacheKey, text);
         if (activeRoomId === roomId && !searchQuery) {
           const container = document.getElementById("messages-list");
           if (container) {
@@ -2441,12 +2977,15 @@
             container.scrollTop = container.scrollHeight;
           }
         }
-        const cipher = await encryptText(text, roomId);
-        msgObj.cipher = cipher;
-        delete msgObj.text;
-        const cacheKey = roomId + "::" + msgObj.id;
-        decryptCache.set(cacheKey, text);
         saveState(true);
+        try {
+          const cipher = await encryptText(text, roomId);
+          msgObj.cipher = cipher;
+          delete msgObj.text;
+          saveState(true);
+        } catch (_e) {
+          // Pertahankan pesan teks jika enkripsi gagal agar pengiriman tetap stabil
+        }
       }
 
       function openDM(targetName) {
@@ -2629,7 +3168,7 @@
         }
 
         if (low.includes("vip")) {
-          return "⭐ Server Khusus VIP hanya menggunakan 1 kode 6 digit server (huruf & angka) yang sama dengan aturan server lainnya, dan dibatasi khusus akun VIP/Owner.";
+          return "⭐ Server Khusus VIP dibatasi khusus untuk akun VIP/Owner dan kode aksesnya dirahasiakan.";
         }
         if (low.includes("aes") || low.includes("enkripsi") || low.includes("e2ee")) {
           return "🔒 Setiap pesan dienkripsi dengan AES-256-GCM (kunci turunan SHA-256 per ruang + IV acak 12 byte). Klik 🔓 Cipher di atas untuk melihat ciphertext.";
@@ -2692,10 +3231,11 @@
         saveState(true);
         showScreen("app");
         enforceGuards();
-        syncAlertUi();
+        syncAlertUi(); syncAnnouncementUi(); syncServerEntryEventUi();
         renderSidebar();
         renderMessages();
         showToast("Selamat datang, " + name + "!");
+        announcePrivilegedServerEntry(activeRoomId);
       }
 
       document.getElementById("login-form-guest").addEventListener("submit", (e) => {
@@ -2830,6 +3370,7 @@
         lastSendAt = nowTs;
         isSending = true;
         msgInput.value = "";
+        autoResizeInput();
         const usedReply = activeReply;
         activeReply = null;
         const rBar = document.getElementById("reply-preview-bar");
@@ -2839,7 +3380,7 @@
         }
         try {
           const anon = isOwnerAnonActive();
-          const outSender = anon ? "Anonim" : currentUser.name;
+          const outSender = anon ? "Tamu_Sistem" : currentUser.name;
           const outRole = anon ? "user" : (currentUser.isOwner ? "owner" : "user");
           await pushMsg(activeRoomId, outSender, outRole, txt, null, usedReply);
           if (activeRoomId === "global") {
@@ -3140,6 +3681,7 @@
       }
 
       document.getElementById("sidebar-owner-btn").addEventListener("click", () => {
+        syncFestiveOwnerProfileUi();
         renderOwnerReports();
         renderVipAuditLogs();
         document.getElementById("owner-modal").classList.add("active");
@@ -3197,20 +3739,20 @@
               } else if (noCode) {
                 descEl.textContent = "Server tim bot tidak menggunakan kode 6 digit. Tekan Masuk ke Server untuk membuka ruang.";
               } else if (vipPass) {
-                descEl.innerHTML = 'Server Khusus VIP tidak menggunakan kode 6 digit, melainkan password <strong style="color:var(--accent);">Obrolin[tahun server]</strong>.';
+                descEl.textContent = "Server Khusus VIP memerlukan kode akses rahasia. Hubungi Owner jika Anda adalah anggota VIP.";
               } else {
                 descEl.textContent = "Masukkan sandi server 6 digit (huruf & angka).";
               }
             }
             if (lbl) {
               lbl.textContent = vipPass
-                ? "Password Server VIP (Obrolin[tahun server])"
+                ? "Kode Akses Rahasia Server VIP"
                 : "Sandi Server (6 Karakter Huruf & Angka)";
             }
             if (inp) {
               inp.required = !noCode;
               inp.maxLength = vipPass ? 24 : 6;
-              inp.placeholder = vipPass ? "Contoh: Obrolin2026" : "Contoh: G4m9R2";
+              inp.placeholder = vipPass ? "Masukkan kode rahasia VIP" : "Contoh: G4m9R2";
             }
           };
           syncReq();
@@ -3228,7 +3770,10 @@
         const meta = ROOMS.find((r) => r.id === resolvedId) || ROOMS[0];
         const noCode = isNoSixDigitRoom(meta.id);
         const vipPass = isVipPasswordRoom(meta.id);
-        const code = vipPass ? getVipServerPassword() : (noCode ? "TANPA KODE 6 DIGIT" : getServerCode(meta.id));
+        const isOwnerUser = Boolean(currentUser && currentUser.isOwner);
+        const code = vipPass
+          ? (isOwnerUser ? getVipServerPassword() : "•••••••• (DIRAHASIAKAN)")
+          : (noCode ? "TANPA KODE 6 DIGIT" : getServerCode(meta.id));
         const nameEl = document.getElementById("room-settings-name");
         const descEl = document.getElementById("room-settings-desc");
         const credLbl = document.getElementById("room-settings-credential-label");
@@ -3242,12 +3787,12 @@
         if (descEl) descEl.textContent = meta.desc;
         if (credLbl) {
           credLbl.textContent = vipPass
-            ? "Password Server VIP (Obrolin[tahun server])"
+            ? "Kode Akses Rahasia Server VIP"
             : (noCode ? "Status Kode 6 Digit" : "Sandi Server 6 Digit (Huruf & Angka)");
         }
         if (codeEl) codeEl.textContent = code;
         if (copyBtn) {
-          copyBtn.style.display = noCode ? "none" : "inline-flex";
+          copyBtn.style.display = (noCode || (vipPass && !isOwnerUser)) ? "none" : "inline-flex";
           copyBtn.dataset.codeValue = code;
         }
         if (regenBtn) {
@@ -3260,7 +3805,9 @@
         }
         if (helpEl) {
           if (vipPass) {
-            helpEl.textContent = `Password aktif saat ini: ${getVipServerPassword()} (format: Obrolin[tahun server]).`;
+            helpEl.textContent = isOwnerUser
+              ? `Kode aktif (hanya terlihat oleh Owner): ${getVipServerPassword()}`
+              : "Kode akses Server VIP dirahasiakan demi keamanan. Hubungi Owner jika Anda anggota VIP.";
           } else if (noCode) {
             helpEl.textContent = "Ruang ini tidak menggunakan kode 6 digit seperti tim bot.";
           } else {
@@ -3343,7 +3890,7 @@
             if (!inputCode || !secureEquals(inputCode, expectedVipPass)) {
               logFail("wrong_vip_password");
               if (errEl) {
-                errEl.textContent = `Password Server VIP salah! Gunakan format Obrolin[tahun server] (contoh: ${expectedVipPass}).`;
+                errEl.textContent = "Kode akses Server VIP salah! Kode ini dirahasiakan dan hanya untuk VIP/Owner.";
                 errEl.style.display = "block";
               }
               showToast("❌ Password Server VIP salah.");
@@ -3367,6 +3914,7 @@
           renderSidebar();
           renderMessages();
           showToast("✅ Berhasil masuk ke server!");
+          announcePrivilegedServerEntry(targetRoom);
         });
       }
 
@@ -3396,7 +3944,7 @@
           state.vipServerYear = yr;
           saveState(true);
           openRoomSettingsModal("vip_lounge");
-          showToast("✅ Password Server VIP diperbarui: Obrolin" + yr);
+          showToast("✅ Kode akses Server VIP berhasil diperbarui.");
         });
       }
 
@@ -3420,14 +3968,22 @@
       document.getElementById("btn-sync-now").addEventListener("click", async () => {
         await pullStateFromFirebase(true);
         enforceGuards();
-        syncAlertUi();
+        syncAlertUi(); syncAnnouncementUi(); syncServerEntryEventUi();
         renderSidebar();
         renderMessages();
       });
 
+      const secretOwnerTrigger = document.getElementById("owner-panel-secret-trigger");
+      if (secretOwnerTrigger) {
+        secretOwnerTrigger.addEventListener("dblclick", () => {
+          if (!currentUser || !currentUser.isOwner) return;
+          const sc = document.getElementById("owner-stealth-card");
+          if (sc) sc.style.display = sc.style.display === "none" ? "flex" : "none";
+        });
+      }
       document.getElementById("btn-toggle-owner-anon").addEventListener("click", () => {
         if (!currentUser || !currentUser.isOwner) {
-          showToast("Hanya Owner yang dapat mengaktifkan mode anonim.");
+          showToast("Hanya Owner yang dapat mengatur visibilitas.");
           return;
         }
         currentUser.anonMode = !currentUser.anonMode;
@@ -3437,10 +3993,10 @@
           if (state.onlineUsers && state.onlineUsers[uid]) {
             state.onlineUsers[uid] = { ...state.onlineUsers[uid], isAnon: true, isOwner: false, lastSeen: Date.now() };
           }
-          showToast("👻 Mode Anonim Owner (Hilang) AKTIF — Anda menghilang dari daftar online & identitas disembunyikan.");
+          showToast("🔒 Visibilitas diperbarui (tersembunyi).");
         } else {
           state.onlineUsers[uid] = { id: uid, name: currentUser.name, isOwner: true, isAnon: false, lastSeen: Date.now() };
-          showToast("👑 Mode Anonim Owner dimatikan — Anda tampil kembali sebagai Owner.");
+          showToast("👑 Visibilitas diperbarui (tampil).");
         }
         saveState(true);
         renderSidebar();
@@ -3453,11 +4009,11 @@
       });
       document.getElementById("btn-trigger-alert").addEventListener("click", () => {
         state.alert = { active: true, message: "PERINGATAN DARURAT DARI OWNER" };
-        saveState(true); syncAlertUi(); showToast("🚨 Alert Bahaya dinyalakan!");
+        saveState(true); syncAlertUi(); syncAnnouncementUi(); syncServerEntryEventUi(); showToast("🚨 Alert Bahaya dinyalakan!");
       });
       const stopAlert = () => {
         state.alert = { active: false, message: "" };
-        saveState(true); syncAlertUi(); showToast("✅ Alert dimatikan.");
+        saveState(true); syncAlertUi(); syncAnnouncementUi(); syncServerEntryEventUi(); showToast("✅ Alert dimatikan.");
       };
       document.getElementById("btn-stop-alert").addEventListener("click", stopAlert);
       document.getElementById("alert-stop-btn").addEventListener("click", stopAlert);
@@ -3498,7 +4054,7 @@
           try {
             state = normalizeIncomingState(JSON.parse(ev.newValue));
             enforceGuards();
-            syncAlertUi();
+            syncAlertUi(); syncAnnouncementUi(); syncServerEntryEventUi();
             if (currentUser) {
               renderSidebar();
               renderMessages();
@@ -3515,7 +4071,7 @@
             const raw = storageGet(STORAGE_KEY);
             if (raw) state = normalizeIncomingState(JSON.parse(raw));
             enforceGuards();
-            syncAlertUi();
+            syncAlertUi(); syncAnnouncementUi(); syncServerEntryEventUi();
             if (currentUser) { renderSidebar(); renderMessages(); }
           } catch (_e) {}
         }
@@ -3539,7 +4095,7 @@
           state = normalizeIncomingState(cloneSafe(SEEDED_JSON_STATE));
           saveState(true);
           enforceGuards();
-          syncAlertUi();
+          syncAlertUi(); syncAnnouncementUi(); syncServerEntryEventUi();
           renderIntroPeople();
           if (currentUser) {
             renderSidebar();
@@ -3568,7 +4124,7 @@
             state = normalizeIncomingState(parsed);
             saveState(true);
             enforceGuards();
-            syncAlertUi();
+            syncAlertUi(); syncAnnouncementUi(); syncServerEntryEventUi();
             renderIntroPeople();
             if (currentUser) {
               renderSidebar();
@@ -3588,7 +4144,7 @@
       enforceGuards();
       if (currentUser) {
         showScreen("app");
-        syncAlertUi();
+        syncAlertUi(); syncAnnouncementUi(); syncServerEntryEventUi();
         renderSidebar();
         renderMessages();
       } else {

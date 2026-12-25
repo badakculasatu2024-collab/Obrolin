@@ -7,7 +7,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Obrolin Final v18 — 1 Obrolan Global Penghubung &amp; 1 Obrolan Server per Server</title>
+  <title>Obrolin v19 — 1 Obrolan Global Penghubung &amp; 1 Obrolan Server per Server</title>
   <style>
     :root {
       --bg-app: #0b1120;
@@ -670,6 +670,88 @@
       filter: brightness(0.97);
     }
 
+
+    /* === v19 INTERACTIVE CHAT UPGRADES === */
+    .reply-preview-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface-2);
+      border-left: 3px solid var(--accent);
+      font-size: 0.8rem;
+    }
+    .reply-preview-bar.active { display: flex; }
+    .reply-preview-text {
+      min-width: 0;
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--text-muted);
+    }
+    .reply-preview-text strong { color: var(--accent); }
+
+    .msg-quoted-box {
+      margin-bottom: 6px;
+      padding: 5px 8px;
+      border-radius: 6px;
+      background: rgba(15, 23, 42, 0.22);
+      border-left: 2px solid var(--accent);
+      font-size: 0.76rem;
+      opacity: 0.92;
+      max-height: 44px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .msg-actions-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 2px;
+      flex-wrap: wrap;
+    }
+    .msg-action-mini {
+      padding: 2px 7px;
+      border-radius: var(--radius-pill);
+      font-size: 0.72rem;
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      line-height: 1.3;
+    }
+    .msg-action-mini:hover {
+      color: var(--text-main);
+      border-color: var(--accent);
+    }
+    .msg-reaction-pill {
+      padding: 2px 7px;
+      border-radius: var(--radius-pill);
+      font-size: 0.74rem;
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      line-height: 1.3;
+    }
+    .msg-reaction-pill.reacted {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .typing-indicator-bar {
+      min-height: 18px;
+      font-size: 0.75rem;
+      color: var(--accent);
+      padding: 0 2px;
+      display: none;
+    }
+    .typing-indicator-bar.active { display: block; }
+
   </style>
 </head>
 <body class="font-normal">
@@ -761,7 +843,7 @@
         <div class="brand-left">
           <div class="brand-logo">O</div>
           <div>
-            <div class="brand-title">Obrolin Final</div>
+            <div class="brand-title">Obrolin v19</div>
             <div class="brand-sub">E2EE AES-256-GCM • Bot • Owner • Online Sync</div>
           </div>
         </div>
@@ -866,6 +948,7 @@
         <div class="sidebar-footer">
           <button type="button" class="btn btn-owner" id="sidebar-owner-btn" style="display:none; grid-column: span 2;">👑 Panel Owner</button>
           <button type="button" class="btn" id="sidebar-bug-btn">🐞 Lapor Bug</button>
+          <button type="button" class="btn btn-primary" id="sidebar-report-btn" style="grid-column: span 2;">📢 Ajukan Laporan</button>
           <button type="button" class="btn" id="sidebar-settings-btn">⚙️ Pengaturan</button>
           <button type="button" class="btn btn-danger" id="logout-btn" style="grid-column: span 2;">Keluar</button>
         </div>
@@ -901,6 +984,11 @@
         <footer class="composer-area">
           <div id="sanction-bar" class="lockdown-banner" style="padding:8px 12px;"></div>
           <div id="quick-chips-row" class="quick-chips-row"></div>
+          <div id="typing-indicator-bar" class="typing-indicator-bar"></div>
+          <div id="reply-preview-bar" class="reply-preview-bar">
+            <div id="reply-preview-text" class="reply-preview-text"></div>
+            <button type="button" class="btn btn-sm" id="cancel-reply-btn" aria-label="Batal balas">✕</button>
+          </div>
           <form id="message-form" class="composer-row">
             <textarea id="message-input" rows="1" placeholder="Ketik pesan... (Enter kirim, Shift+Enter baris baru)"></textarea>
             <button type="submit" id="send-btn" class="btn btn-primary">Kirim</button>
@@ -932,6 +1020,15 @@
         <div class="setting-card">
           <div class="setting-row">
             <div>
+              <strong>👻 Mode Anonim Owner (Hilang)</strong>
+              <div class="me-sub">Sembunyikan kehadiran &amp; identitas Owner dari daftar online dan pesan</div>
+            </div>
+            <button type="button" class="btn btn-owner btn-sm" id="btn-toggle-owner-anon">Toggle Anonim</button>
+          </div>
+        </div>
+        <div class="setting-card">
+          <div class="setting-row">
+            <div>
               <strong>🔐 Global Lockdown</strong>
               <div class="me-sub">Kunci sementara semua akun non-Owner</div>
             </div>
@@ -948,6 +1045,18 @@
               <button type="button" class="btn btn-danger btn-sm" id="btn-trigger-alert">Nyalakan</button>
               <button type="button" class="btn btn-sm" id="btn-stop-alert">Matikan</button>
             </div>
+          </div>
+        </div>
+        <div class="setting-card">
+          <div class="setting-row">
+            <div>
+              <strong>📢 Daftar Pengaduan &amp; Laporan Masuk</strong>
+              <div class="me-sub">Pantau semua laporan ke Owner maupun Sistem, lengkap dengan pembuat, penerima, waktu valid, &amp; status tindak lanjut bot</div>
+            </div>
+            <button type="button" class="btn btn-sm" id="btn-clear-reports">Hapus Semua</button>
+          </div>
+          <div id="owner-reports-list" class="list-stack" style="max-height:240px; overflow-y:auto; margin-top:4px; font-size:0.8rem;">
+            <div class="me-sub">Belum ada laporan atau pengaduan yang masuk.</div>
           </div>
         </div>
         <div class="setting-card">
@@ -1039,26 +1148,26 @@
     </div>
   </div>
 
-  <!-- SERVER 6-DIGIT GATE MODAL (TANPA LINK) -->
+  <!-- SERVER GATE MODAL (TANPA LINK) -->
   <div id="server-gate-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="server-gate-title">
     <div class="modal-card" style="max-width:440px;">
       <div class="modal-header">
-        <strong id="server-gate-title">🔑 Masuk Server dengan Sandi 6 Digit</strong>
+        <strong id="server-gate-title">🔑 Masuk Server</strong>
         <button type="button" class="btn btn-sm" data-close-modal="server-gate-modal">✕</button>
       </div>
       <div class="modal-body">
         <div class="setting-card">
-          <div style="font-size:0.86rem; line-height:1.5; color:var(--text-muted);">
-            Setiap server hanya memiliki <strong style="color:var(--accent);">1 kode 6 digit</strong> (huruf &amp; angka). Masukkan kode server tujuan untuk masuk.
+          <div id="server-gate-desc" style="font-size:0.86rem; line-height:1.5; color:var(--text-muted);">
+            Obrolan Global &amp; Tim Bot tidak memakai kode 6 digit. Server VIP memakai password <strong style="color:var(--accent);">Obrolin[tahun server]</strong>.
           </div>
           <form id="server-gate-form" class="list-stack" style="margin-top:4px;">
             <div class="form-group">
               <label class="form-label" for="server-gate-select">Pilih Server Tujuan</label>
               <select id="server-gate-select"></select>
             </div>
-            <div class="form-group">
-              <label class="form-label" for="server-gate-code-input">Sandi Server (6 Karakter Huruf &amp; Angka)</label>
-              <input id="server-gate-code-input" type="text" maxlength="6" placeholder="Contoh: G4m9R2" autocomplete="off" style="letter-spacing:0.16em; font-family:ui-monospace,Menlo,Consolas,monospace;" required />
+            <div class="form-group" id="server-gate-credential-group">
+              <label class="form-label" id="server-gate-code-label" for="server-gate-code-input">Sandi / Password Server</label>
+              <input id="server-gate-code-input" type="text" maxlength="32" placeholder="Masukkan sandi / password server" autocomplete="off" style="font-family:ui-monospace,Menlo,Consolas,monospace;" />
             </div>
             <div id="server-gate-error" style="display:none; color:#fca5a5; font-size:0.82rem;"></div>
             <button type="submit" class="btn btn-primary">🚀 Masuk ke Server</button>
@@ -1080,25 +1189,70 @@
           <div class="setting-row">
             <div>
               <strong id="room-settings-name">Server</strong>
-              <div id="room-settings-desc" class="me-sub">Informasi &amp; sandi akses 6 digit</div>
+              <div id="room-settings-desc" class="me-sub">Informasi akses server</div>
             </div>
             <span class="badge badge-e2ee">🌐 Online Aktif</span>
           </div>
-          <div class="form-group">
-            <label class="form-label">Sandi Server 6 Digit (Huruf &amp; Angka)</label>
+          <div class="form-group" id="room-settings-credential-wrap">
+            <label class="form-label" id="room-settings-credential-label">Akses Server</label>
             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-              <code id="room-settings-code" style="flex:1; background:var(--bg-surface); border:1px solid var(--border); padding:10px 12px; border-radius:8px; font-size:1.05rem; font-weight:800; letter-spacing:0.2em; color:var(--accent);">------</code>
+              <code id="room-settings-code" style="flex:1; background:var(--bg-surface); border:1px solid var(--border); padding:10px 12px; border-radius:8px; font-size:1.05rem; font-weight:800; letter-spacing:0.12em; color:var(--accent);">------</code>
               <button type="button" class="btn btn-sm" id="btn-copy-room-code">📋 Salin</button>
               <button type="button" class="btn btn-sm" id="btn-regen-room-code" style="display:none;">🎲 Acak</button>
             </div>
           </div>
-          <div class="me-sub">
-            Server ini hanya memiliki 1 kode 6 digit unik. Bagikan kode ini agar pengguna lain bisa langsung masuk.
+          <div class="form-group" id="room-settings-vip-year-wrap" style="display:none;">
+            <label class="form-label" for="vip-server-year-input">Tahun Server VIP (Format Password: Obrolin[tahun server])</label>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <input id="vip-server-year-input" type="number" min="2000" max="2100" placeholder="2026" style="max-width:130px;" />
+              <button type="button" class="btn btn-primary btn-sm" id="btn-save-vip-year">Simpan Tahun</button>
+            </div>
+          </div>
+          <div id="room-settings-help" class="me-sub">
+            Obrolan Global &amp; Tim Bot tidak memakai kode 6 digit. Server VIP memakai password Obrolin[tahun server].
           </div>
         </div>
       </div>
     </div>
   </div>
+
+  <!-- REPORT / PENGADUAN MODAL -->
+  <div id="report-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="report-modal-title">
+    <div class="modal-card" style="max-width:480px;">
+      <div class="modal-header">
+        <strong id="report-modal-title">📢 Ajukan Laporan / Pengaduan</strong>
+        <button type="button" class="btn btn-sm" data-close-modal="report-modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="setting-card">
+          <div style="font-size:0.84rem; color:var(--text-muted); line-height:1.45;">
+            Semua akun dapat mengirim laporan ke <strong>Sistem</strong> (langsung dijawab otomatis) atau ke <strong>Owner</strong> (jika Owner sedang tidak aktif, bot akan langsung menindaklanjuti).
+          </div>
+          <form id="report-form" class="list-stack" style="margin-top:6px;">
+            <div class="form-group">
+              <label class="form-label" for="report-target-select">Tujuan Penerima Laporan</label>
+              <select id="report-target-select">
+                <option value="Sistem">🤖 Sistem (Langsung Dijawab Otomatis)</option>
+                <option value="Owner">👑 Owner (Tindak Lanjut Bot jika Owner Tidak Aktif)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="report-subject-input">Judul / Kategori Laporan</label>
+              <input id="report-subject-input" type="text" maxlength="80" placeholder="Contoh: Gangguan chat / Akun mencurigakan" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="report-body-input">Isi Laporan / Pengaduan</label>
+              <textarea id="report-body-input" rows="4" maxlength="1000" placeholder="Jelaskan laporan Anda secara lengkap..." required></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">🚀 Kirim Laporan</button>
+          </form>
+        </div>
+        <div class="setting-card" id="report-reply-card" style="display:none; border-color:var(--accent);">
+          <strong style="font-size:0.86rem; color:var(--accent);">💬 Respons Laporan</strong>
+          <div id="report-reply-text" style="font-size:0.84rem; line-height:1.5; white-space:pre-line;"></div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
@@ -1115,12 +1269,22 @@
       const MOVE_CANCEL_PX = 10;
 
       const ROOMS = [
-        { id: "global", name: "Obrolan Global", icon: "🌍", desc: "1 Server Obrolan Global pusat penghubung seluruh server", isGlobalHub: true, defaultCode: "G4m9R2" },
-        { id: "vip_lounge", name: "Server Khusus VIP", icon: "⭐", desc: "Ruang eksklusif VIP (khusus akun VIP/Owner)", vipOnly: true, defaultCode: "V8p3X7" },
-        { id: "ai_assistant", name: "ObrolinAI", icon: "🤖", desc: "Asisten AI mandiri, kalkulator & konverter", defaultCode: "A2n7K5" },
-        { id: "bot_perisai", name: "PerisaiBot", icon: "🛡️", desc: "Audit keamanan, anti-spam & pertahanan siber", defaultCode: "P6t4M9" },
-        { id: "bot_pemburu", name: "PemburuBot", icon: "🐞", desc: "Pelacakan & tiket bug otomatis", defaultCode: "B9w2L4" }
+        { id: "global", name: "Obrolan Global", icon: "🌍", desc: "1 Server Obrolan Global pusat penghubung seluruh server", isGlobalHub: true, noSixDigit: true },
+        { id: "vip_lounge", name: "Server Khusus VIP", icon: "⭐", desc: "Ruang eksklusif VIP (khusus akun VIP/Owner, password Obrolin[tahun server])", vipOnly: true, usesVipPassword: true },
+        { id: "ai_assistant", name: "ObrolinAI", icon: "🤖", desc: "Asisten AI mandiri, kalkulator & konverter", noSixDigit: true },
+        { id: "bot_perisai", name: "PerisaiBot", icon: "🛡️", desc: "Audit keamanan, anti-spam & pertahanan siber", noSixDigit: true },
+        { id: "bot_pemburu", name: "PemburuBot", icon: "🐞", desc: "Pelacakan & tiket bug otomatis", noSixDigit: true }
       ];
+
+      function isNoSixDigitRoom(roomId) {
+        const meta = ROOMS.find((r) => r.id === roomId);
+        return Boolean(meta && meta.noSixDigit);
+      }
+
+      function isVipPasswordRoom(roomId) {
+        const meta = ROOMS.find((r) => r.id === roomId);
+        return Boolean(meta && meta.usesVipPassword);
+      }
 
       function getServerChatId(roomId) {
         return "srvchat_" + roomId;
@@ -1157,7 +1321,11 @@
 
       function buildDefaultServerCodes() {
         const codes = {};
-        ROOMS.forEach((r) => { codes[r.id] = r.defaultCode; });
+        ROOMS.forEach((r) => {
+          if (!r.noSixDigit && !r.usesVipPassword && r.defaultCode) {
+            codes[r.id] = r.defaultCode;
+          }
+        });
         return codes;
       }
 
@@ -1216,6 +1384,7 @@
                 }
         ],
         "tickets": [],
+        "reports": [],
         "vipAuditLogs": [
                 {
                         "codeAttempt": "global:O9b4K1",
@@ -1258,7 +1427,7 @@
                                 "id": "m1",
                                 "role": "bot",
                                 "sender": "PerisaiBot",
-                                "text": "Selamat datang di Obrolin Final v11! Terhubung otomatis ke Firebase Realtime Database dengan sandi 6 digit per server.",
+                                "text": "Selamat datang di Obrolin v19 v11! Terhubung otomatis ke Firebase Realtime Database dengan sandi 6 digit per server.",
                                 "time": 1798169043497
                         },
                         {
@@ -1363,12 +1532,13 @@
         const mergedCodes = {};
         const usedCodes = new Set();
         ROOMS.forEach((r) => {
+          if (r.noSixDigit || r.usesVipPassword) return;
           const incoming = rawState.serverCodes && typeof rawState.serverCodes === "object"
             ? String(rawState.serverCodes[r.id] || "").trim()
             : "";
           let chosen = (/^[A-Za-z0-9]{6}$/.test(incoming) && !usedCodes.has(incoming))
             ? incoming
-            : r.defaultCode;
+            : (r.defaultCode || generate6DigitCode());
           while (usedCodes.has(chosen)) {
             chosen = generate6DigitCode();
           }
@@ -1397,10 +1567,15 @@
           })(),
           dms: Array.isArray(rawState.dms) ? rawState.dms.slice(0, 100) : [],
           tickets: Array.isArray(rawState.tickets) ? rawState.tickets.slice(0, 200) : [],
+          reports: Array.isArray(rawState.reports) ? rawState.reports.slice(0, 200) : [],
           vipAuditLogs: Array.isArray(rawState.vipAuditLogs) ? rawState.vipAuditLogs.slice(0, 100) : [],
+          vipServerYear: (Number.isInteger(Number(rawState.vipServerYear)) && Number(rawState.vipServerYear) >= 2000 && Number(rawState.vipServerYear) <= 2100)
+            ? Number(rawState.vipServerYear)
+            : 2026,
           messages: rawState.messages && typeof rawState.messages === "object"
             ? { ...base.messages, ...rawState.messages }
             : base.messages,
+          typingUsers: rawState.typingUsers && typeof rawState.typingUsers === "object" ? rawState.typingUsers : {},
           rev: Number.isFinite(Number(rawState.rev)) ? Number(rawState.rev) : 1
         };
       }
@@ -1423,6 +1598,16 @@
           return null;
         }
       })();
+
+      function getVipServerYear() {
+        const y = Number(state && state.vipServerYear);
+        return Number.isInteger(y) && y >= 2000 && y <= 2100 ? y : 2026;
+      }
+
+      function getVipServerPassword() {
+        return "Obrolin" + String(getVipServerYear());
+      }
+
 
       const FIREBASE_DB_URL = "https://obrolin-cf67b-default-rtdb.asia-southeast1.firebasedatabase.app";
       const FIREBASE_ROOT_NODE = "obrolin_v2_live";
@@ -1526,13 +1711,17 @@
           const remoteRev = Number(normalized.rev) || 0;
           if (remoteRev > localRev) {
             state = normalized;
+            if (currentUser && currentUser.isOwner && currentUser.anonMode && state.onlineUsers) {
+              const uid = "u_" + currentUser.name.toLowerCase().replace(/[^a-z0-9_]/g, "_");
+              state.onlineUsers[uid] = { id: uid, name: currentUser.name, isOwner: false, isAnon: true, lastSeen: Date.now() };
+            }
             storageSet(STORAGE_KEY, JSON.stringify(state));
             enforceGuards();
             syncAlertUi();
             if (currentUser) {
               renderSidebar();
               renderMessages();
-              if (currentUser.isOwner) renderVipAuditLogs();
+              if (currentUser.isOwner) { renderOwnerReports(); renderVipAuditLogs(); }
             }
             if (notifyUser) showToast("☁️ Data terbaru diambil dari Firebase.");
           } else if (notifyUser) {
@@ -1572,13 +1761,59 @@
 
       let activeRoomId = "global";
       let showCipher = false;
+      let activeReply = null; // { id, sender, text }
+      function isOwnerAnonActive() {
+        return Boolean(currentUser && currentUser.isOwner && currentUser.anonMode);
+      }
       let searchQuery = "";
       let isSending = false;
       let pressTimer = null;
       let pressTriggered = false;
       let pressX = 0, pressY = 0;
 
-      const bc = typeof BroadcastChannel === "function" ? new BroadcastChannel("obrolin_unified_bc_" + onlineChannelCode) : null;
+      let bc = null;
+      function initBroadcastChannel(chCode) {
+        if (bc) {
+          try { bc.close(); } catch (_e) {}
+          bc = null;
+        }
+        if (typeof BroadcastChannel === "function") {
+          try {
+            bc = new BroadcastChannel("obrolin_unified_bc_" + chCode);
+            bc.onmessage = handleBroadcastMessage;
+          } catch (_e) {
+            bc = null;
+          }
+        }
+      }
+      function handleBroadcastMessage(ev) {
+        try {
+          if (ev.data && ev.data.type === "TYPING" && ev.data.user && currentUser && ev.data.user !== currentUser.name && ev.data.roomId === activeRoomId) {
+            const tBar = document.getElementById("typing-indicator-bar");
+            if (tBar) {
+              tBar.textContent = `✍️ ${ev.data.user} sedang mengetik...`;
+              tBar.classList.add("active");
+              clearTimeout(tBar._hideTimer);
+              tBar._hideTimer = setTimeout(() => {
+                tBar.classList.remove("active");
+                tBar.textContent = "";
+              }, 2200);
+            }
+            return;
+          }
+          if (ev.data && ev.data.type === "SYNC" && ev.data.payload) {
+            state = normalizeIncomingState(ev.data.payload);
+            enforceGuards();
+            syncAlertUi();
+            if (currentUser) {
+              renderSidebar();
+              renderMessages();
+              if (currentUser.isOwner) { renderOwnerReports(); renderVipAuditLogs(); }
+            }
+          }
+        } catch (_e) {}
+      }
+      initBroadcastChannel(onlineChannelCode);
 
       function showToast(msg) {
         const box = document.getElementById("toast-container");
@@ -1610,7 +1845,14 @@
         updateOnlineBadge();
         if (currentUser && state.onlineUsers) {
           const uid = "u_" + currentUser.name.toLowerCase().replace(/[^a-z0-9_]/g, "_");
-          state.onlineUsers[uid] = { id: uid, name: currentUser.name, isOwner: Boolean(currentUser.isOwner), lastSeen: Date.now() };
+          const anonNow = isOwnerAnonActive();
+          state.onlineUsers[uid] = {
+            id: uid,
+            name: currentUser.name,
+            isOwner: Boolean(currentUser.isOwner && !anonNow),
+            isAnon: anonNow,
+            lastSeen: Date.now()
+          };
           storageSet(STORAGE_KEY, JSON.stringify(state));
         }
         pullStateFromFirebase(false);
@@ -1812,7 +2054,19 @@
           empty.textContent = "Belum ada akun yang online.";
           onlineList.appendChild(empty);
         }
-        onlineAccounts.forEach((u) => {
+        const visibleOnlineAccounts = onlineAccounts.filter((u) => {
+          if (!u.isAnon) return true;
+          return currentUser && currentUser.isOwner && u.name.toLowerCase() === currentUser.name.toLowerCase();
+        });
+        document.getElementById("online-users-count").textContent = String(visibleOnlineAccounts.length);
+        if (visibleOnlineAccounts.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "me-sub";
+          empty.style.padding = "4px 8px";
+          empty.textContent = "Belum ada akun yang online.";
+          onlineList.appendChild(empty);
+        }
+        visibleOnlineAccounts.forEach((u) => {
           const isSelf = u.name.toLowerCase() === currentUser.name.toLowerCase();
           const sanc = getSanction(u.name);
           const btn = document.createElement("button");
@@ -1831,7 +2085,9 @@
           nm.textContent = isSelf ? (u.name + " (Anda)") : u.name;
           left.append(dot, nm);
 
-          if (u.isOwner) {
+          if (u.isAnon && isSelf) {
+            const ab = document.createElement("span"); ab.className = "badge badge-frozen"; ab.textContent = "👻 HILANG"; left.appendChild(ab);
+          } else if (u.isOwner && !u.isAnon) {
             const ob = document.createElement("span"); ob.className = "badge badge-owner"; ob.textContent = "OWNER"; left.appendChild(ob);
           } else if (isVip(u.name)) {
             const vb = document.createElement("span"); vb.className = "badge badge-vip"; vb.textContent = "VIP"; left.appendChild(vb);
@@ -1986,7 +2242,61 @@
             bubble.appendChild(cbox);
           }
 
-          wrap.append(top, bubble);
+          const actRow = document.createElement("div");
+        actRow.className = "msg-actions-row";
+
+        const replyBtn = document.createElement("button");
+        replyBtn.type = "button";
+        replyBtn.className = "msg-action-mini";
+        replyBtn.textContent = "↩ Balas";
+        replyBtn.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          activeReply = { id: m.id, sender: m.sender, text: plain.slice(0, 120) };
+          const bar = document.getElementById("reply-preview-bar");
+          const ptxt = document.getElementById("reply-preview-text");
+          if (bar && ptxt) {
+            ptxt.textContent = "";
+            const st = document.createElement("strong");
+            st.textContent = "Membalas " + (m.sender || "Pengguna") + ": ";
+            const sp = document.createElement("span");
+            sp.textContent = plain.slice(0, 100);
+            ptxt.append(st, sp);
+            bar.classList.add("active");
+          }
+          document.getElementById("message-input").focus();
+        });
+        actRow.appendChild(replyBtn);
+
+        const emojis = ["👍", "❤️", "😂"];
+        const reactions = m.reactions && typeof m.reactions === "object" ? m.reactions : {};
+        emojis.forEach((em) => {
+          const users = Array.isArray(reactions[em]) ? reactions[em] : [];
+          const hasMine = currentUser && users.includes(currentUser.name);
+          if (users.length > 0 || em === "👍") {
+            const rBtn = document.createElement("button");
+            rBtn.type = "button";
+            rBtn.className = hasMine ? "msg-reaction-pill reacted" : "msg-action-mini";
+            rBtn.textContent = users.length > 0 ? `${em} ${users.length}` : em;
+            rBtn.addEventListener("click", (ev) => {
+              ev.stopPropagation();
+              if (!currentUser) return;
+              const arr = (state.messages[activeRoomId] || []);
+              const target = arr.find((item) => item.id === m.id);
+              if (!target) return;
+              if (!target.reactions) target.reactions = {};
+              if (!Array.isArray(target.reactions[em])) target.reactions[em] = [];
+              const idx = target.reactions[em].indexOf(currentUser.name);
+              if (idx >= 0) target.reactions[em].splice(idx, 1);
+              else target.reactions[em].push(currentUser.name);
+              if (target.reactions[em].length === 0) delete target.reactions[em];
+              saveState(true);
+              renderMessages();
+            });
+            actRow.appendChild(rBtn);
+          }
+        });
+
+        wrap.append(top, bubble, actRow);
           row.append(av, wrap);
           frag.appendChild(row);
         });
@@ -2022,6 +2332,12 @@
 
         const bubble = document.createElement("div");
         bubble.className = "msg-bubble";
+        if (m.replyTo && m.replyTo.text) {
+          const qBox = document.createElement("div");
+          qBox.className = "msg-quoted-box";
+          qBox.textContent = `↩ ${m.replyTo.sender || "Pengguna"}: ${m.replyTo.text}`;
+          bubble.appendChild(qBox);
+        }
         const txtDiv = document.createElement("div");
         txtDiv.textContent = plain;
         bubble.appendChild(txtDiv);
@@ -2044,16 +2360,71 @@
           bubble.appendChild(cbox);
         }
 
-        wrap.append(top, bubble);
+        const actRow = document.createElement("div");
+        actRow.className = "msg-actions-row";
+
+        const replyBtn = document.createElement("button");
+        replyBtn.type = "button";
+        replyBtn.className = "msg-action-mini";
+        replyBtn.textContent = "↩ Balas";
+        replyBtn.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          activeReply = { id: m.id, sender: m.sender, text: plain.slice(0, 120) };
+          const bar = document.getElementById("reply-preview-bar");
+          const ptxt = document.getElementById("reply-preview-text");
+          if (bar && ptxt) {
+            ptxt.textContent = "";
+            const st = document.createElement("strong");
+            st.textContent = "Membalas " + (m.sender || "Pengguna") + ": ";
+            const sp = document.createElement("span");
+            sp.textContent = plain.slice(0, 100);
+            ptxt.append(st, sp);
+            bar.classList.add("active");
+          }
+          document.getElementById("message-input").focus();
+        });
+        actRow.appendChild(replyBtn);
+
+        const emojis = ["👍", "❤️", "😂"];
+        const reactions = m.reactions && typeof m.reactions === "object" ? m.reactions : {};
+        emojis.forEach((em) => {
+          const users = Array.isArray(reactions[em]) ? reactions[em] : [];
+          const hasMine = currentUser && users.includes(currentUser.name);
+          if (users.length > 0 || em === "👍") {
+            const rBtn = document.createElement("button");
+            rBtn.type = "button";
+            rBtn.className = hasMine ? "msg-reaction-pill reacted" : "msg-action-mini";
+            rBtn.textContent = users.length > 0 ? `${em} ${users.length}` : em;
+            rBtn.addEventListener("click", (ev) => {
+              ev.stopPropagation();
+              if (!currentUser) return;
+              const arr = (state.messages[roomId] || []);
+              const target = arr.find((item) => item.id === m.id);
+              if (!target) return;
+              if (!target.reactions) target.reactions = {};
+              if (!Array.isArray(target.reactions[em])) target.reactions[em] = [];
+              const idx = target.reactions[em].indexOf(currentUser.name);
+              if (idx >= 0) target.reactions[em].splice(idx, 1);
+              else target.reactions[em].push(currentUser.name);
+              if (target.reactions[em].length === 0) delete target.reactions[em];
+              saveState(true);
+              renderMessages();
+            });
+            actRow.appendChild(rBtn);
+          }
+        });
+
+        wrap.append(top, bubble, actRow);
         row.append(av, wrap);
         return row;
       }
 
-      async function pushMsg(roomId, sender, role, text, ticketId = null) {
+      async function pushMsg(roomId, sender, role, text, ticketId = null, replyTo = null) {
         if (!state.messages[roomId]) state.messages[roomId] = [];
         const msgObj = {
           id: "m_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-          sender, role, text, time: Date.now(), ticketId
+          sender, role, text, time: Date.now(), ticketId,
+          ...(replyTo ? { replyTo } : {})
         };
         state.messages[roomId].push(msgObj);
         if (state.messages[roomId].length > 300) {
@@ -2306,11 +2677,18 @@
         if (!isOwner && state.lockdown) { showToast("🔒 Global Lockdown aktif."); return; }
         const sanc = !isOwner ? getSanction(name) : null;
         if (sanc && sanc.type === "banned") { showToast("🚫 Akun ini diban."); return; }
-        currentUser = { name, isOwner };
+        const prevAnon = Boolean(currentUser && currentUser.isOwner && currentUser.anonMode);
+        currentUser = { name, isOwner, anonMode: isOwner ? prevAnon : false };
         storageSet(SESSION_KEY, JSON.stringify(currentUser));
         if (!state.onlineUsers || typeof state.onlineUsers !== "object") state.onlineUsers = {};
         const uid = "u_" + name.toLowerCase().replace(/[^a-z0-9_]/g, "_");
-        state.onlineUsers[uid] = { id: uid, name, isOwner: Boolean(isOwner), lastSeen: Date.now() };
+        state.onlineUsers[uid] = {
+          id: uid,
+          name,
+          isOwner: Boolean(isOwner && !currentUser.anonMode),
+          isAnon: Boolean(isOwner && currentUser.anonMode),
+          lastSeen: Date.now()
+        };
         saveState(true);
         showScreen("app");
         enforceGuards();
@@ -2424,9 +2802,14 @@
       // Composer
       const msgForm = document.getElementById("message-form");
       const msgInput = document.getElementById("message-input");
+      function autoResizeInput() {
+        msgInput.style.height = "auto";
+        msgInput.style.height = Math.min(msgInput.scrollHeight, 120) + "px";
+      }
       msgInput.addEventListener("keydown", (e) => {
         if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); msgForm.requestSubmit(); }
       });
+      msgInput.addEventListener("input", autoResizeInput);
       msgForm.addEventListener("submit", async (e) => {
         e.preventDefault();
         if (!currentUser || isSending) return;
@@ -2447,8 +2830,18 @@
         lastSendAt = nowTs;
         isSending = true;
         msgInput.value = "";
+        const usedReply = activeReply;
+        activeReply = null;
+        const rBar = document.getElementById("reply-preview-bar");
+        if (rBar) rBar.classList.remove("active");
+        if (state.typingUsers && state.typingUsers[currentUser.name]) {
+          delete state.typingUsers[currentUser.name];
+        }
         try {
-          await pushMsg(activeRoomId, currentUser.name, currentUser.isOwner ? "owner" : "user", txt);
+          const anon = isOwnerAnonActive();
+          const outSender = anon ? "Anonim" : currentUser.name;
+          const outRole = anon ? "user" : (currentUser.isOwner ? "owner" : "user");
+          await pushMsg(activeRoomId, outSender, outRole, txt, null, usedReply);
           if (activeRoomId === "global") {
             const otherServerChats = SERVER_CHATS.filter((sc) => sc.serverId !== "global");
             otherServerChats.forEach((sc) => {
@@ -2503,6 +2896,29 @@
         showCipher = !showCipher;
         renderMessages();
       });
+      const cancelReplyBtn = document.getElementById("cancel-reply-btn");
+      if (cancelReplyBtn) {
+        cancelReplyBtn.addEventListener("click", () => {
+          activeReply = null;
+          const rb = document.getElementById("reply-preview-bar");
+          if (rb) rb.classList.remove("active");
+        });
+      }
+      let typingStopTimer = null;
+      msgInput.addEventListener("input", () => {
+        if (!currentUser) return;
+        if (!state.typingUsers) state.typingUsers = {};
+        state.typingUsers[currentUser.name] = { roomId: activeRoomId, until: Date.now() + 2500 };
+        if (bc) {
+          try { bc.postMessage({ type: "TYPING", user: currentUser.name, roomId: activeRoomId, until: Date.now() + 2500 }); } catch (_e) {}
+        }
+        if (typingStopTimer) clearTimeout(typingStopTimer);
+        typingStopTimer = setTimeout(() => {
+          if (state.typingUsers && state.typingUsers[currentUser.name]) {
+            delete state.typingUsers[currentUser.name];
+          }
+        }, 2500);
+      });
       document.getElementById("clear-room-chat-btn").addEventListener("click", () => {
         if (!currentUser) return;
         if (!confirm("Bersihkan semua pesan di ruang obrolan ini?")) return;
@@ -2530,6 +2946,157 @@
         updateOnlineBadge();
         document.getElementById("settings-modal").classList.add("active");
       });
+      function isOwnerCurrentlyActive() {
+        const users = Object.values(state.onlineUsers || {});
+        const cutoff = Date.now() - 1000 * 60 * 5; // aktif 5 menit terakhir
+        return users.some((u) => u && (u.isOwner || String(u.name || "").toLowerCase() === "devlin" || String(u.name || "").toLowerCase() === "devlin.2122") && !u.isAnon && (!u.lastSeen || u.lastSeen >= cutoff));
+      }
+
+      function renderOwnerReports() {
+        const box = document.getElementById("owner-reports-list");
+        if (!box) return;
+        box.textContent = "";
+        const list = Array.isArray(state.reports) ? state.reports : [];
+        if (!list.length) {
+          const empty = document.createElement("div");
+          empty.className = "me-sub";
+          empty.textContent = "Belum ada laporan atau pengaduan yang masuk.";
+          box.appendChild(empty);
+          return;
+        }
+        list.slice().reverse().forEach((rep) => {
+          const item = document.createElement("div");
+          item.style.padding = "10px 12px";
+          item.style.borderRadius = "8px";
+          item.style.background = "var(--bg-surface)";
+          item.style.border = "1px solid var(--border)";
+          item.style.display = "flex";
+          item.style.flexDirection = "column";
+          item.style.gap = "4px";
+
+          const timeValid = rep.validTimeStr || new Date(rep.createdAt || Date.now()).toLocaleString("id-ID", {
+            weekday: "short", day: "2-digit", month: "short", year: "numeric",
+            hour: "2-digit", minute: "2-digit", second: "2-digit"
+          });
+
+          const head = document.createElement("div");
+          head.style.display = "flex";
+          head.style.justifyContent = "space-between";
+          head.style.gap = "8px";
+          head.style.flexWrap = "wrap";
+          const title = document.createElement("strong");
+          title.textContent = `${rep.id || "#LAP"} • ${rep.subject || "Laporan"}`;
+          const badge = document.createElement("span");
+          badge.className = "badge " + (rep.target === "Owner" ? "badge-owner" : "badge-bot");
+          badge.textContent = rep.target === "Owner" ? "👑 Ke Owner" : "🤖 Ke Sistem";
+          head.append(title, badge);
+
+          const meta = document.createElement("div");
+          meta.className = "me-sub";
+          meta.textContent = `Pembuat: ${rep.reporter || "Tamu"} • Penerima: ${rep.recipient || rep.target || "-"} • Waktu Valid: ${timeValid}`;
+
+          const body = document.createElement("div");
+          body.style.fontSize = "0.82rem";
+          body.style.lineHeight = "1.4";
+          body.textContent = rep.message || "";
+
+          const statusDiv = document.createElement("div");
+          statusDiv.style.fontSize = "0.76rem";
+          statusDiv.style.color = "var(--accent)";
+          statusDiv.textContent = `Status: ${rep.status || "Diterima"}${rep.botResponse ? " — " + rep.botResponse : ""}`;
+
+          item.append(head, meta, body, statusDiv);
+          box.appendChild(item);
+        });
+      }
+
+      document.getElementById("sidebar-report-btn").addEventListener("click", () => {
+        const card = document.getElementById("report-reply-card");
+        if (card) card.style.display = "none";
+        document.getElementById("report-modal").classList.add("active");
+      });
+
+      const reportForm = document.getElementById("report-form");
+      if (reportForm) {
+        reportForm.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const target = document.getElementById("report-target-select").value;
+          const subject = document.getElementById("report-subject-input").value.trim().slice(0, 80);
+          const message = document.getElementById("report-body-input").value.trim().slice(0, 1000);
+          if (!subject || !message) return;
+
+          const now = Date.now();
+          const validTimeStr = new Date(now).toLocaleString("id-ID", {
+            weekday: "short", day: "2-digit", month: "short", year: "numeric",
+            hour: "2-digit", minute: "2-digit", second: "2-digit"
+          });
+          const reporterName = currentUser ? currentUser.name : "Tamu";
+          const ownerActive = isOwnerCurrentlyActive();
+          const id = "#LAP-" + Math.floor(1000 + Math.random() * 9000);
+
+          let status = "Diterima";
+          let recipient = target;
+          let botResponse = "";
+
+          if (target === "Sistem") {
+            status = "Langsung Dijawab Sistem";
+            recipient = "Sistem (PerisaiBot & ObrolinAI)";
+            botResponse = `Laporan ${id} ("${subject}") telah diterima dan langsung dijawab oleh Sistem pada ${validTimeStr}. PerisaiBot & ObrolinAI mencatat laporan Anda untuk penanganan otomatis.`;
+          } else {
+            recipient = "Owner (Devlin)";
+            if (!ownerActive) {
+              status = "Ditindaklanjuti Bot (Owner Tidak Aktif)";
+              botResponse = `Saat ini Owner sedang tidak aktif. Bot (PerisaiBot) langsung menindaklanjuti laporan ${id} ("${subject}") dan memasukkannya ke daftar pengaduan prioritas Owner pada ${validTimeStr}.`;
+            } else {
+              status = "Menunggu Tinjauan Owner";
+              botResponse = `Owner sedang aktif. Laporan ${id} ("${subject}") telah langsung masuk ke daftar pengaduan Owner pada ${validTimeStr}.`;
+            }
+          }
+
+          if (!Array.isArray(state.reports)) state.reports = [];
+          state.reports.push({
+            id,
+            target,
+            reporter: reporterName,
+            recipient,
+            subject,
+            message,
+            createdAt: now,
+            validTimeStr,
+            status,
+            botResponse
+          });
+          if (state.reports.length > 200) state.reports = state.reports.slice(-200);
+          saveState(true);
+
+          const replyCard = document.getElementById("report-reply-card");
+          const replyText = document.getElementById("report-reply-text");
+          if (replyCard && replyText) {
+            replyText.textContent = `${botResponse}
+• Pembuat Laporan: ${reporterName}
+• Penerima: ${recipient}
+• Waktu Valid: ${validTimeStr}`;
+            replyCard.style.display = "flex";
+          }
+
+          document.getElementById("report-subject-input").value = "";
+          document.getElementById("report-body-input").value = "";
+          if (currentUser && currentUser.isOwner) renderOwnerReports();
+          showToast("📢 Laporan " + id + " berhasil dikirim!");
+        });
+      }
+
+      const clearReportsBtn = document.getElementById("btn-clear-reports");
+      if (clearReportsBtn) {
+        clearReportsBtn.addEventListener("click", () => {
+          if (!confirm("Hapus semua daftar pengaduan & laporan?")) return;
+          state.reports = [];
+          saveState(true);
+          renderOwnerReports();
+          showToast("🧹 Daftar pengaduan dibersihkan.");
+        });
+      }
+
       function renderVipAuditLogs() {
         const box = document.getElementById("vip-audit-logs-list");
         if (!box) return;
@@ -2573,6 +3140,7 @@
       }
 
       document.getElementById("sidebar-owner-btn").addEventListener("click", () => {
+        renderOwnerReports();
         renderVipAuditLogs();
         document.getElementById("owner-modal").classList.add("active");
       });
@@ -2601,6 +3169,9 @@
       function openServerGateModal(preselectRoomId = "") {
         const sel = document.getElementById("server-gate-select");
         const inp = document.getElementById("server-gate-code-input");
+        const lbl = document.getElementById("server-gate-code-label");
+        const credGroup = document.getElementById("server-gate-credential-group");
+        const descEl = document.getElementById("server-gate-desc");
         const err = document.getElementById("server-gate-error");
         if (sel) {
           sel.textContent = "";
@@ -2616,10 +3187,30 @@
             sel.value = activeRoomId;
           }
           const syncReq = () => {
-            const isBot = ["ai_assistant", "bot_perisai", "bot_pemburu"].includes(sel.value);
+            const rid = sel.value;
+            const noCode = isNoSixDigitRoom(rid);
+            const vipPass = isVipPasswordRoom(rid);
+            if (credGroup) credGroup.style.display = noCode ? "none" : "flex";
+            if (descEl) {
+              if (rid === "global") {
+                descEl.textContent = "Obrolan Global tidak menggunakan kode 6 digit seperti tim bot. Tekan Masuk ke Server untuk bergabung.";
+              } else if (noCode) {
+                descEl.textContent = "Server tim bot tidak menggunakan kode 6 digit. Tekan Masuk ke Server untuk membuka ruang.";
+              } else if (vipPass) {
+                descEl.innerHTML = 'Server Khusus VIP tidak menggunakan kode 6 digit, melainkan password <strong style="color:var(--accent);">Obrolin[tahun server]</strong>.';
+              } else {
+                descEl.textContent = "Masukkan sandi server 6 digit (huruf & angka).";
+              }
+            }
+            if (lbl) {
+              lbl.textContent = vipPass
+                ? "Password Server VIP (Obrolin[tahun server])"
+                : "Sandi Server (6 Karakter Huruf & Angka)";
+            }
             if (inp) {
-              inp.required = !isBot;
-              inp.placeholder = isBot ? "Tidak perlu sandi untuk Tim Bot" : "Contoh: G4m9R2";
+              inp.required = !noCode;
+              inp.maxLength = vipPass ? 24 : 6;
+              inp.placeholder = vipPass ? "Contoh: Obrolin2026" : "Contoh: G4m9R2";
             }
           };
           syncReq();
@@ -2628,27 +3219,54 @@
         if (err) err.style.display = "none";
         if (inp) inp.value = "";
         document.getElementById("server-gate-modal").classList.add("active");
-        if (inp) setTimeout(() => inp.focus(), 60);
+        if (inp && inp.required) setTimeout(() => inp.focus(), 60);
       }
 
       function openRoomSettingsModal(roomId = activeRoomId) {
         const scObj = SERVER_CHATS.find((s) => s.id === roomId);
         const resolvedId = scObj ? scObj.serverId : roomId;
         const meta = ROOMS.find((r) => r.id === resolvedId) || ROOMS[0];
-        const code = getServerCode(meta.id);
+        const noCode = isNoSixDigitRoom(meta.id);
+        const vipPass = isVipPasswordRoom(meta.id);
+        const code = vipPass ? getVipServerPassword() : (noCode ? "TANPA KODE 6 DIGIT" : getServerCode(meta.id));
         const nameEl = document.getElementById("room-settings-name");
         const descEl = document.getElementById("room-settings-desc");
+        const credLbl = document.getElementById("room-settings-credential-label");
         const codeEl = document.getElementById("room-settings-code");
         const regenBtn = document.getElementById("btn-regen-room-code");
+        const copyBtn = document.getElementById("btn-copy-room-code");
+        const vipYearWrap = document.getElementById("room-settings-vip-year-wrap");
+        const vipYearInput = document.getElementById("vip-server-year-input");
+        const helpEl = document.getElementById("room-settings-help");
         if (nameEl) nameEl.textContent = `${meta.icon} ${meta.name}`;
         if (descEl) descEl.textContent = meta.desc;
+        if (credLbl) {
+          credLbl.textContent = vipPass
+            ? "Password Server VIP (Obrolin[tahun server])"
+            : (noCode ? "Status Kode 6 Digit" : "Sandi Server 6 Digit (Huruf & Angka)");
+        }
         if (codeEl) codeEl.textContent = code;
+        if (copyBtn) {
+          copyBtn.style.display = noCode ? "none" : "inline-flex";
+          copyBtn.dataset.codeValue = code;
+        }
         if (regenBtn) {
-          regenBtn.style.display = (currentUser && currentUser.isOwner) ? "inline-flex" : "none";
+          regenBtn.style.display = (!noCode && !vipPass && currentUser && currentUser.isOwner) ? "inline-flex" : "none";
           regenBtn.dataset.targetRoom = meta.id;
         }
-        const copyBtn = document.getElementById("btn-copy-room-code");
-        if (copyBtn) copyBtn.dataset.codeValue = code;
+        if (vipYearWrap) {
+          vipYearWrap.style.display = (vipPass && currentUser && currentUser.isOwner) ? "flex" : "none";
+          if (vipYearInput) vipYearInput.value = String(getVipServerYear());
+        }
+        if (helpEl) {
+          if (vipPass) {
+            helpEl.textContent = `Password aktif saat ini: ${getVipServerPassword()} (format: Obrolin[tahun server]).`;
+          } else if (noCode) {
+            helpEl.textContent = "Ruang ini tidak menggunakan kode 6 digit seperti tim bot.";
+          } else {
+            helpEl.textContent = "Server ini memiliki 1 kode 6 digit unik.";
+          }
+        }
         document.getElementById("room-settings-modal").classList.add("active");
       }
 
@@ -2718,8 +3336,20 @@
             return;
           }
 
-          const isBotTarget = ["ai_assistant", "bot_perisai", "bot_pemburu"].includes(targetRoom);
-          if (!isBotTarget && (!MIXED_PASS_REGEX.test(inputCode) || !secureEquals(inputCode, expectedCode))) {
+          const noCodeTarget = isNoSixDigitRoom(targetRoom);
+          const vipPassTarget = isVipPasswordRoom(targetRoom);
+          if (vipPassTarget) {
+            const expectedVipPass = getVipServerPassword();
+            if (!inputCode || !secureEquals(inputCode, expectedVipPass)) {
+              logFail("wrong_vip_password");
+              if (errEl) {
+                errEl.textContent = `Password Server VIP salah! Gunakan format Obrolin[tahun server] (contoh: ${expectedVipPass}).`;
+                errEl.style.display = "block";
+              }
+              showToast("❌ Password Server VIP salah.");
+              return;
+            }
+          } else if (!noCodeTarget && (!MIXED_PASS_REGEX.test(inputCode) || !secureEquals(inputCode, expectedCode))) {
             logFail("wrong_code");
             if (errEl) {
               errEl.textContent = "Sandi salah! Masukkan sandi 6 digit (huruf & angka) yang sesuai untuk server ini.";
@@ -2750,6 +3380,26 @@
         });
       }
 
+      const saveVipYearBtn = document.getElementById("btn-save-vip-year");
+      if (saveVipYearBtn) {
+        saveVipYearBtn.addEventListener("click", () => {
+          if (!currentUser || !currentUser.isOwner) {
+            showToast("Hanya Owner yang dapat mengubah tahun server VIP.");
+            return;
+          }
+          const inpYear = document.getElementById("vip-server-year-input");
+          const yr = Number(inpYear ? inpYear.value : "");
+          if (!Number.isInteger(yr) || yr < 2000 || yr > 2100) {
+            showToast("Masukkan tahun server VIP yang valid (2000 - 2100).");
+            return;
+          }
+          state.vipServerYear = yr;
+          saveState(true);
+          openRoomSettingsModal("vip_lounge");
+          showToast("✅ Password Server VIP diperbarui: Obrolin" + yr);
+        });
+      }
+
       document.getElementById("btn-save-online-code").addEventListener("click", () => {
         const inp = document.getElementById("online-workspace-input");
         const code = (inp ? inp.value : "").trim();
@@ -2759,6 +3409,7 @@
         }
         onlineChannelCode = code;
         storageSet(ONLINE_CODE_KEY, onlineChannelCode);
+        initBroadcastChannel(onlineChannelCode);
         updateOnlineBadge();
         pullStateFromFirebase(false).then(() => {
           saveState(true);
@@ -2774,6 +3425,26 @@
         renderMessages();
       });
 
+      document.getElementById("btn-toggle-owner-anon").addEventListener("click", () => {
+        if (!currentUser || !currentUser.isOwner) {
+          showToast("Hanya Owner yang dapat mengaktifkan mode anonim.");
+          return;
+        }
+        currentUser.anonMode = !currentUser.anonMode;
+        storageSet(SESSION_KEY, JSON.stringify(currentUser));
+        const uid = "u_" + currentUser.name.toLowerCase().replace(/[^a-z0-9_]/g, "_");
+        if (currentUser.anonMode) {
+          if (state.onlineUsers && state.onlineUsers[uid]) {
+            state.onlineUsers[uid] = { ...state.onlineUsers[uid], isAnon: true, isOwner: false, lastSeen: Date.now() };
+          }
+          showToast("👻 Mode Anonim Owner (Hilang) AKTIF — Anda menghilang dari daftar online & identitas disembunyikan.");
+        } else {
+          state.onlineUsers[uid] = { id: uid, name: currentUser.name, isOwner: true, isAnon: false, lastSeen: Date.now() };
+          showToast("👑 Mode Anonim Owner dimatikan — Anda tampil kembali sebagai Owner.");
+        }
+        saveState(true);
+        renderSidebar();
+      });
       document.getElementById("btn-toggle-lockdown").addEventListener("click", () => {
         state.lockdown = !state.lockdown;
         saveState(true);
@@ -2811,22 +3482,7 @@
         }
       });
 
-      if (bc) {
-        bc.onmessage = (ev) => {
-          try {
-            if (ev.data && ev.data.type === "SYNC" && ev.data.payload) {
-              state = normalizeIncomingState(ev.data.payload);
-              enforceGuards();
-              syncAlertUi();
-              if (currentUser) {
-                renderSidebar();
-                renderMessages();
-                if (currentUser.isOwner) renderVipAuditLogs();
-              }
-            }
-          } catch (_e) {}
-        };
-      }
+
 
       // Global Error Boundary (Stabilitas Maksimal)
       window.addEventListener("error", () => {
@@ -2846,7 +3502,7 @@
             if (currentUser) {
               renderSidebar();
               renderMessages();
-              if (currentUser.isOwner) renderVipAuditLogs();
+              if (currentUser.isOwner) { renderOwnerReports(); renderVipAuditLogs(); }
             }
           } catch (_e) {}
         }
@@ -2888,7 +3544,7 @@
           if (currentUser) {
             renderSidebar();
             renderMessages();
-            if (currentUser.isOwner) renderVipAuditLogs();
+            if (currentUser.isOwner) { renderOwnerReports(); renderVipAuditLogs(); }
           }
           showToast("✅ Data JSON awal berhasil dimuat.");
         });
@@ -2917,7 +3573,7 @@
             if (currentUser) {
               renderSidebar();
               renderMessages();
-              if (currentUser.isOwner) renderVipAuditLogs();
+              if (currentUser.isOwner) { renderOwnerReports(); renderVipAuditLogs(); }
             }
             showToast("✅ JSON berhasil diterapkan!");
           } catch (_err) {
@@ -2961,7 +3617,7 @@
       // 1. Shortcut Ctrl/Cmd + K untuk fokus ke pencarian pesan
       document.addEventListener("keydown", (e) => {
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
-          const searchEl = document.getElementById("message-search-input");
+          const searchEl = document.getElementById("search-input");
           if (searchEl) {
             e.preventDefault();
             searchEl.focus();

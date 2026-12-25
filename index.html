@@ -4044,7 +4044,11 @@
       populateCountrySelects();
       bindEvents();
 
-      if (window.__OBROLIN_CLOUD__ && window.__OBROLIN_CLOUD__.subscribe) {
+      let cloudSubscribed = false;
+      function attachCloudSubscriptions() {
+        if (cloudSubscribed) return;
+        if (!window.__OBROLIN_CLOUD__ || !window.__OBROLIN_CLOUD__.subscribe) return;
+        cloudSubscribed = true;
         window.__OBROLIN_CLOUD__.subscribe(
           (remoteMeta) => {
             if (!remoteMeta) return;
@@ -4097,6 +4101,9 @@
           }
         );
       }
+
+      attachCloudSubscriptions();
+      window.addEventListener("obrolin-cloud-ready", attachCloudSubscriptions);
       updateOnboardingStep();
       enforceLockdown();
 
@@ -4156,12 +4163,17 @@
       subscribe(onRemoteMeta, onRemoteMessages) {
         onValue(ref(db, "obrolin_v2_live/meta"), (snap) => {
           if (snap.exists()) onRemoteMeta(snap.val());
+        }, (err) => {
+          console.error("Obrolin RTDB meta read error:", err);
         });
         onValue(msgRootRef, (snap) => {
           if (snap.exists()) onRemoteMessages(snap.val());
+        }, (err) => {
+          console.error("Obrolin RTDB messages read error:", err);
         });
       }
     };
+    window.dispatchEvent(new Event("obrolin-cloud-ready"));
   </script>
 
 </body>

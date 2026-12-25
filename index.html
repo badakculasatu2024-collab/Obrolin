@@ -1005,6 +1005,20 @@
 
         <div class="setting-card">
           <div class="setting-row">
+            <div>
+              <strong>📥 Impor / Terapkan Data JSON</strong>
+              <div class="me-sub">Muat ulang data awal dari JSON atau tempel snapshot JSON kanal</div>
+            </div>
+            <button type="button" class="btn btn-sm" id="btn-apply-seeded-json">Muat JSON Awal</button>
+          </div>
+          <textarea id="custom-json-import-input" rows="3" placeholder='Tempel JSON di sini (opsional), lalu klik Terapkan JSON...'></textarea>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-sm" id="btn-apply-custom-json">Terapkan JSON</button>
+          </div>
+        </div>
+
+        <div class="setting-card">
+          <div class="setting-row">
             <strong>Tema Tampilan</strong>
             <div style="display:flex; gap:6px;">
               <button type="button" class="btn btn-sm" id="btn-theme-dark">🌙 Gelap</button>
@@ -1161,39 +1175,185 @@
         try { localStorage.setItem(k, v); } catch (_e) { memStore.set(k, v); }
       }
 
+      const SEEDED_JSON_STATE = {
+        "lockdown": false,
+        "alert": {
+                "active": false,
+                "message": ""
+        },
+        "vipAccounts": [
+                "Nadia"
+        ],
+        "sanctions": {},
+        "serverCodes": {
+                "ai_assistant": "A2n7K5",
+                "bot_pemburu": "B9w2L4",
+                "bot_perisai": "P6t4M9",
+                "global": "G4m9R2",
+                "vip_lounge": "V8p3X7"
+        },
+        "onlineUsers": {
+                "u_dd": {
+                        "id": "u_dd",
+                        "isOwner": false,
+                        "lastSeen": 1798170710592,
+                        "name": "Dd"
+                },
+                "u_devlin_2122": {
+                        "id": "u_devlin_2122",
+                        "isOwner": true,
+                        "lastSeen": 1798170562550,
+                        "name": "Devlin.2122"
+                }
+        },
+        "dms": [
+                {
+                        "desc": "Chat pribadi dengan Nadia",
+                        "icon": "💬",
+                        "id": "dm_nadia",
+                        "name": "Nadia"
+                }
+        ],
+        "tickets": [],
+        "vipAuditLogs": [
+                {
+                        "codeAttempt": "global:O9b4K1",
+                        "id": "vip_log_1798170863649_vin2",
+                        "reason": "wrong_code",
+                        "time": 1798170863650,
+                        "user": "Dd"
+                }
+        ],
+        "messages": {
+                "ai_assistant": [
+                        {
+                                "id": "m2",
+                                "role": "ai",
+                                "sender": "ObrolinAI",
+                                "text": "Halo! Saya ObrolinAI. Coba ketik: 'hitung (12 + 8) * 3', 'konversi 5 km ke m', 'bantuan', atau 'waktu sekarang'.",
+                                "time": 1798169037347
+                        }
+                ],
+                "bot_pemburu": [
+                        {
+                                "id": "m4",
+                                "role": "bot",
+                                "sender": "PemburuBot",
+                                "text": "Kirim laporan bug di sini untuk tiket progres otomatis, atau ketik 'daftar tiket' untuk melihat semua tiket.",
+                                "time": 1798169057347
+                        }
+                ],
+                "bot_perisai": [
+                        {
+                                "id": "m3",
+                                "role": "bot",
+                                "sender": "PerisaiBot",
+                                "text": "Sentinel AI aktif. Ketik 'status', 'scan', atau 'tips' untuk audit keamanan mandiri.",
+                                "time": 1798169047347
+                        }
+                ],
+                "global": [
+                        {
+                                "id": "m1",
+                                "role": "bot",
+                                "sender": "PerisaiBot",
+                                "text": "Selamat datang di Obrolin Final v11! Terhubung otomatis ke Firebase Realtime Database dengan sandi 6 digit per server.",
+                                "time": 1798169043497
+                        },
+                        {
+                                "cipher": {
+                                        "alg": "AES-256-GCM",
+                                        "ct": "TootpHaJzARL2lRhhWJntAMH",
+                                        "iv": "lyairWs9+i36dR56"
+                                },
+                                "id": "m_1798169196020_wmyy",
+                                "role": "user",
+                                "sender": "Dd",
+                                "time": 1798169196024
+                        },
+                        {
+                                "cipher": {
+                                        "alg": "AES-256-GCM",
+                                        "ct": "iHsF15Ewk+3AoNOEAcZlpIetdQ==",
+                                        "iv": "idg1MPyltn4iFBMm"
+                                },
+                                "id": "m_1798170765316_xl8a",
+                                "role": "user",
+                                "sender": "Dd",
+                                "time": 1798170765316
+                        },
+                        {
+                                "cipher": {
+                                        "alg": "AES-256-GCM",
+                                        "ct": "MK+zMkgL20XORhsBTKhVsQbj7w==",
+                                        "iv": "q6+HLOpEeSNbxst8"
+                                },
+                                "id": "m_1798169157779_ayfk",
+                                "role": "owner",
+                                "sender": "Devlin.2122",
+                                "time": 1798169157779
+                        }
+                ],
+                "vip_lounge": [
+                        {
+                                "id": "m_vip1",
+                                "role": "ai",
+                                "sender": "ObrolinAI",
+                                "text": "⭐ Selamat datang di Server Khusus VIP! Akses dibatasi untuk VIP/Owner dengan sandi 6 digit server.",
+                                "time": 1798169032347
+                        }
+                ],
+                "srvchat_global": [
+                        {
+                                "id": "msrv_global",
+                                "sender": "PerisaiBot",
+                                "role": "bot",
+                                "text": "📡 Obrolan Server (🌍 Obrolan Global): Ruang obrolan khusus 1 per server yang terhubung dengan Obrolan Global.",
+                                "time": 1798170800000
+                        }
+                ],
+                "srvchat_vip_lounge": [
+                        {
+                                "id": "msrv_vip_lounge",
+                                "sender": "PerisaiBot",
+                                "role": "bot",
+                                "text": "📡 Obrolan Server (⭐ Server Khusus VIP): Ruang obrolan khusus 1 per server yang terhubung dengan Obrolan Global.",
+                                "time": 1798170800000
+                        }
+                ],
+                "srvchat_ai_assistant": [
+                        {
+                                "id": "msrv_ai_assistant",
+                                "sender": "PerisaiBot",
+                                "role": "bot",
+                                "text": "📡 Obrolan Server (🤖 ObrolinAI): Ruang obrolan khusus 1 per server yang terhubung dengan Obrolan Global.",
+                                "time": 1798170800000
+                        }
+                ],
+                "srvchat_bot_perisai": [
+                        {
+                                "id": "msrv_bot_perisai",
+                                "sender": "PerisaiBot",
+                                "role": "bot",
+                                "text": "📡 Obrolan Server (🛡️ PerisaiBot): Ruang obrolan khusus 1 per server yang terhubung dengan Obrolan Global.",
+                                "time": 1798170800000
+                        }
+                ],
+                "srvchat_bot_pemburu": [
+                        {
+                                "id": "msrv_bot_pemburu",
+                                "sender": "PerisaiBot",
+                                "role": "bot",
+                                "text": "📡 Obrolan Server (🐞 PemburuBot): Ruang obrolan khusus 1 per server yang terhubung dengan Obrolan Global.",
+                                "time": 1798170800000
+                        }
+                ]
+        },
+        "rev": 7
+};
+
       function defaultState() {
-        const now = Date.now();
-        return {
-          lockdown: false,
-          alert: { active: false, message: "" },
-          vipAccounts: [],
-          sanctions: {},
-          serverCodes: buildDefaultServerCodes(),
-          onlineUsers: {},
-          dms: [],
-          tickets: [],
-          vipAuditLogs: [],
-          messages: (() => {
-            const msgs = {
-              global: [{ id: "m1", sender: "PerisaiBot", role: "bot", text: "🌍 Obrolan Global (1 Server Hub): Menghubungkan seluruh server (Global, VIP, ObrolinAI, PerisaiBot, PemburuBot) dan tiap Obrolan Server.", time: now - 40000 }],
-              vip_lounge: [{ id: "m_vip1", sender: "ObrolinAI", role: "ai", text: "⭐ Selamat datang di Server Khusus VIP! Akses dibatasi untuk VIP/Owner dengan 1 kode 6 digit server.", time: now - 35000 }],
-              ai_assistant: [{ id: "m2", sender: "ObrolinAI", role: "ai", text: "Halo! Saya ObrolinAI. Coba ketik: 'hitung (12 + 8) * 3', 'konversi 5 km ke m', 'bantuan', atau 'waktu sekarang'.", time: now - 30000 }],
-              bot_perisai: [{ id: "m3", sender: "PerisaiBot", role: "bot", text: "Sentinel AI aktif. Ketik 'status', 'scan', atau 'tips' untuk audit keamanan mandiri.", time: now - 20000 }],
-              bot_pemburu: [{ id: "m4", sender: "PemburuBot", role: "bot", text: "Kirim laporan bug di sini untuk tiket progres otomatis, atau ketik 'daftar tiket' untuk melihat semua tiket.", time: now - 10000 }]
-            };
-            ROOMS.forEach((r, idx) => {
-              const sid = getServerChatId(r.id);
-              msgs[sid] = [{
-                id: "msrv_" + r.id,
-                sender: "PerisaiBot",
-                role: "bot",
-                text: `📡 Obrolan Server (${r.icon} ${r.name}): Ruang obrolan khusus 1 per server yang terhubung dengan Obrolan Global.`,
-                time: now - (5000 * (ROOMS.length - idx))
-              }];
-            });
-            return msgs;
-          })()
-        };
+        return cloneSafe(SEEDED_JSON_STATE);
       }
 
       function normalizeIncomingState(rawState) {
@@ -2587,6 +2747,55 @@
       if (goLoginBtn) goLoginBtn.addEventListener("click", () => showScreen("login"));
       const backIntroBtn = document.getElementById("btn-back-intro");
       if (backIntroBtn) backIntroBtn.addEventListener("click", () => showScreen("intro"));
+
+      const applySeededJsonBtn = document.getElementById("btn-apply-seeded-json");
+      if (applySeededJsonBtn) {
+        applySeededJsonBtn.addEventListener("click", () => {
+          state = normalizeIncomingState(cloneSafe(SEEDED_JSON_STATE));
+          saveState(true);
+          enforceGuards();
+          syncAlertUi();
+          renderIntroPeople();
+          if (currentUser) {
+            renderSidebar();
+            renderMessages();
+            if (currentUser.isOwner) renderVipAuditLogs();
+          }
+          showToast("✅ Data JSON awal berhasil dimuat.");
+        });
+      }
+
+      const applyCustomJsonBtn = document.getElementById("btn-apply-custom-json");
+      if (applyCustomJsonBtn) {
+        applyCustomJsonBtn.addEventListener("click", () => {
+          const ta = document.getElementById("custom-json-import-input");
+          const raw = ta ? ta.value.trim() : "";
+          if (!raw) {
+            showToast("⚠️ Tempel JSON terlebih dahulu.");
+            return;
+          }
+          try {
+            let parsed = JSON.parse(raw);
+            if (parsed && parsed.obrolin_v2_live && typeof parsed.obrolin_v2_live === "object") {
+              const rootObj = parsed.obrolin_v2_live;
+              parsed = rootObj[onlineChannelCode] || rootObj["G4m9R2"] || rootObj["O9b4K1"] || parsed;
+            }
+            state = normalizeIncomingState(parsed);
+            saveState(true);
+            enforceGuards();
+            syncAlertUi();
+            renderIntroPeople();
+            if (currentUser) {
+              renderSidebar();
+              renderMessages();
+              if (currentUser.isOwner) renderVipAuditLogs();
+            }
+            showToast("✅ JSON berhasil diterapkan!");
+          } catch (_err) {
+            showToast("❌ Format JSON tidak valid.");
+          }
+        });
+      }
 
       // Boot
       renderIntroPeople();

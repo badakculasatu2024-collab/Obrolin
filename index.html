@@ -2178,6 +2178,9 @@
         } catch (_e) {
           // ignore storage quota errors
         }
+        if (broadcast && window.__OBROLIN_CLOUD__ && window.__OBROLIN_CLOUD__.enabled) {
+          window.__OBROLIN_CLOUD__.syncGlobalState(state).catch(() => {});
+        }
         if (broadcast && channel) {
           try {
             channel.postMessage({ type: "STATE_SYNC", payload: state });
@@ -2532,8 +2535,15 @@
           isAnnouncement: Boolean(msgObj.isAnnouncement),
           ticketId: msgObj.ticketId || null
         };
-        state.messages[roomId].push(stored);
-        if (shouldSave) saveState(true);
+        if (!state.messages[roomId].some((m) => m.id === stored.id)) {
+          state.messages[roomId].push(stored);
+        }
+        if (shouldSave) {
+          saveState(true);
+          if (window.__OBROLIN_CLOUD__ && window.__OBROLIN_CLOUD__.enabled) {
+            window.__OBROLIN_CLOUD__.pushMessage(roomId, stored).catch(() => {});
+          }
+        }
         if (activeRoomId === roomId) {
           await renderMessages();
         }
@@ -4033,6 +4043,60 @@
       // Initialize app
       populateCountrySelects();
       bindEvents();
+
+      if (window.__OBROLIN_CLOUD__ && window.__OBROLIN_CLOUD__.subscribe) {
+        window.__OBROLIN_CLOUD__.subscribe(
+          (remoteMeta) => {
+            if (!remoteMeta) return;
+            state = {
+              ...state,
+              lockdown: remoteMeta.lockdown || state.lockdown,
+              alert: remoteMeta.alert || state.alert,
+              ownerAnon: typeof remoteMeta.ownerAnon === "boolean" ? remoteMeta.ownerAnon : state.ownerAnon,
+              vipAccounts: Array.isArray(remoteMeta.vipAccounts) ? remoteMeta.vipAccounts : state.vipAccounts,
+              sanctions: remoteMeta.sanctions || state.sanctions,
+              sentinel: remoteMeta.sentinel || state.sentinel,
+              roomKeyVersions: remoteMeta.roomKeyVersions || state.roomKeyVersions,
+              groups: Array.isArray(remoteMeta.groups) ? remoteMeta.groups : state.groups,
+              tickets: Array.isArray(remoteMeta.tickets) ? remoteMeta.tickets : state.tickets
+            };
+            writeStorage(STORAGE_KEY, JSON.stringify(state));
+            enforceLockdown();
+            syncAlertVisuals();
+            renderOnboardingVipHolders();
+            if (currentUser) {
+              applyPreferencesToUi();
+              renderSidebar();
+              renderMessages();
+            }
+          },
+          (remoteMessagesByRoom) => {
+            if (!remoteMessagesByRoom || typeof remoteMessagesByRoom !== "object") return;
+            let changed = false;
+            for (const [rId, pushMap] of Object.entries(remoteMessagesByRoom)) {
+              if (!pushMap || typeof pushMap !== "object") continue;
+              const existing = state.messages[rId] || [];
+              const existingIds = new Set(existing.map((m) => m.id));
+              for (const item of Object.values(pushMap)) {
+                if (item && item.id && !existingIds.has(item.id)) {
+                  existing.push(item);
+                  existingIds.add(item.id);
+                  changed = true;
+                }
+              }
+              existing.sort((a, b) => (a.time || 0) - (b.time || 0));
+              state.messages[rId] = existing;
+            }
+            if (changed) {
+              writeStorage(STORAGE_KEY, JSON.stringify(state));
+              if (currentUser) {
+                renderMessages();
+                playTone("msg");
+              }
+            }
+          }
+        );
+      }
       updateOnboardingStep();
       enforceLockdown();
 
@@ -4047,5 +4111,58 @@
       }
     })();
   </script>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getDatabase, ref, onValue, set, push, remove } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCn2cOTyI-7Vv1-FOx12rcHxwRR_6JD_ns",
+      authDomain: "obrolin-cf67b.firebaseapp.com",
+      databaseURL: "https://obrolin-cf67b-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "obrolin-cf67b",
+      storageBucket: "obrolin-cf67b.firebasestorage.app",
+      messagingSenderId: "988548670354",
+      appId: "1:988548670354:web:163751daa1bba7d54dd74b",
+      measurementId: "G-YZY3SZ4ND3"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const rootRef = ref(db, "obrolin_v2_live");
+    const msgRootRef = ref(db, "obrolin_v2_live/messages");
+
+    window.__OBROLIN_CLOUD__ = {
+      enabled: true,
+      async pushMessage(roomId, storedMsg) {
+        const cleanRoom = String(roomId || "global").replace(/[.#$/\[\]]/g, "_");
+        const r = ref(db, `obrolin_v2_live/messages/${cleanRoom}`);
+        await push(r, storedMsg);
+      },
+      async syncGlobalState(payload) {
+        await set(ref(db, "obrolin_v2_live/meta"), {
+          lockdown: payload.lockdown || { active: false, reason: "" },
+          alert: payload.alert || { active: false, message: "", source: "", triggeredAt: 0 },
+          ownerAnon: Boolean(payload.ownerAnon),
+          vipAccounts: Array.isArray(payload.vipAccounts) ? payload.vipAccounts : [],
+          sanctions: payload.sanctions || {},
+          sentinel: payload.sentinel || { enabled: true, sensitivity: "medium", logs: [] },
+          roomKeyVersions: payload.roomKeyVersions || {},
+          groups: Array.isArray(payload.groups) ? payload.groups : [],
+          tickets: Array.isArray(payload.tickets) ? payload.tickets : [],
+          updatedAt: Date.now()
+        });
+      },
+      subscribe(onRemoteMeta, onRemoteMessages) {
+        onValue(ref(db, "obrolin_v2_live/meta"), (snap) => {
+          if (snap.exists()) onRemoteMeta(snap.val());
+        });
+        onValue(msgRootRef, (snap) => {
+          if (snap.exists()) onRemoteMessages(snap.val());
+        });
+      }
+    };
+  </script>
+
 </body>
 </html>

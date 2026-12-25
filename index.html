@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Obrolin Final v8 — Stabilitas Maksimal, Anti-Crash &amp; Audit Keamanan Penuh</title>
+  <title>Obrolin Final v11 — Terpadu, Sinkron Otomatis Firebase Realtime, Stabilitas Maksimal</title>
   <style>
     :root {
       --bg-app: #0b1120;
@@ -602,6 +602,8 @@
             <div class="search-input-wrap">
               <input id="search-input" type="search" placeholder="Cari pesan..." />
             </div>
+            <button type="button" class="btn btn-sm" id="open-server-gate-btn">🔑 Masuk Sandi</button>
+            <button type="button" class="btn btn-sm" id="open-room-settings-btn">⚙️ Server</button>
             <button type="button" class="btn btn-sm" id="toggle-cipher-btn">🔓 Cipher</button>
           </div>
         </header>
@@ -696,26 +698,21 @@
         <div class="setting-card">
           <div class="setting-row">
             <div>
-              <strong>🌐 Sinkronisasi Online (HTTPS JSON)</strong>
-              <div class="me-sub">Hubungkan ke endpoint GET/PUT JSON untuk lintas perangkat</div>
+              <strong>🌐 Status Sinkronisasi Online</strong>
+              <div class="me-sub">Aktif otomatis lintas-tab &amp; penyimpanan persisten tanpa perlu link</div>
             </div>
-            <span id="cloud-config-status" class="badge badge-bot">Lokal</span>
+            <span id="online-sync-badge" class="badge badge-e2ee">🌐 Online Lancar</span>
           </div>
           <div class="form-group">
-            <label class="form-label" for="cloud-endpoint-input">Endpoint URL (https://...)</label>
-            <input id="cloud-endpoint-input" type="url" placeholder="https://contoh-endpoint.example.com/state" />
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="cloud-password-input">Sandi Server (Tepat 6 Digit Huruf &amp; Angka Acak)</label>
+            <label class="form-label" for="online-workspace-input">Kode Kanal Online (6 Digit Huruf &amp; Angka)</label>
             <div style="display:flex; gap:8px;">
-              <input id="cloud-password-input" type="text" maxlength="6" placeholder="Misal: A7k9Q2" autocomplete="off" style="flex:1; letter-spacing:0.14em; font-family:ui-monospace,Menlo,Consolas,monospace;" />
-              <button type="button" class="btn btn-sm" id="btn-gen-cloud-pass">🎲 Acak</button>
+              <input id="online-workspace-input" type="text" maxlength="6" placeholder="Misal: O9b4K1" autocomplete="off" style="flex:1; letter-spacing:0.14em; font-family:ui-monospace,Menlo,Consolas,monospace;" />
+              <button type="button" class="btn btn-sm" id="btn-gen-online-code">🎲 Acak</button>
             </div>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button type="button" class="btn btn-primary btn-sm" id="btn-save-cloud-endpoint">Simpan &amp; Hubungkan</button>
-            <button type="button" class="btn btn-sm" id="btn-sync-cloud-now">Sinkronkan Sekarang</button>
-            <button type="button" class="btn btn-danger btn-sm" id="btn-clear-cloud-endpoint">Putuskan</button>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-save-online-code">Simpan Kode Online</button>
+            <button type="button" class="btn btn-sm" id="btn-sync-now">🔄 Segarkan Sinkronisasi</button>
           </div>
         </div>
 
@@ -734,6 +731,67 @@
               <button type="button" class="btn btn-sm" data-font="normal">Normal</button>
               <button type="button" class="btn btn-sm" data-font="large">Besar</button>
             </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SERVER 6-DIGIT GATE MODAL (TANPA LINK) -->
+  <div id="server-gate-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="server-gate-title">
+    <div class="modal-card" style="max-width:440px;">
+      <div class="modal-header">
+        <strong id="server-gate-title">🔑 Masuk Server dengan Sandi 6 Digit</strong>
+        <button type="button" class="btn btn-sm" data-close-modal="server-gate-modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="setting-card">
+          <div style="font-size:0.86rem; line-height:1.5; color:var(--text-muted);">
+            Masukkan <strong style="color:var(--accent);">sandi 6 digit</strong> (kombinasi huruf &amp; angka) server tujuan tanpa perlu link apa pun.
+          </div>
+          <form id="server-gate-form" class="list-stack" style="margin-top:4px;">
+            <div class="form-group">
+              <label class="form-label" for="server-gate-select">Pilih Server Tujuan</label>
+              <select id="server-gate-select"></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="server-gate-code-input">Sandi Server (6 Karakter Huruf &amp; Angka)</label>
+              <input id="server-gate-code-input" type="text" maxlength="6" placeholder="Contoh: G4m9R2" autocomplete="off" style="letter-spacing:0.16em; font-family:ui-monospace,Menlo,Consolas,monospace;" required />
+            </div>
+            <div id="server-gate-error" style="display:none; color:#fca5a5; font-size:0.82rem;"></div>
+            <button type="submit" class="btn btn-primary">🚀 Masuk ke Server</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PER-SERVER SETTINGS MODAL -->
+  <div id="room-settings-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="room-settings-title">
+    <div class="modal-card" style="max-width:460px;">
+      <div class="modal-header">
+        <strong id="room-settings-title">⚙️ Pengaturan Server</strong>
+        <button type="button" class="btn btn-sm" data-close-modal="room-settings-modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="setting-card">
+          <div class="setting-row">
+            <div>
+              <strong id="room-settings-name">Server</strong>
+              <div id="room-settings-desc" class="me-sub">Informasi &amp; sandi akses 6 digit</div>
+            </div>
+            <span class="badge badge-e2ee">🌐 Online Aktif</span>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Sandi Server 6 Digit (Huruf &amp; Angka)</label>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <code id="room-settings-code" style="flex:1; background:var(--bg-surface); border:1px solid var(--border); padding:10px 12px; border-radius:8px; font-size:1.05rem; font-weight:800; letter-spacing:0.2em; color:var(--accent);">------</code>
+              <button type="button" class="btn btn-sm" id="btn-copy-room-code">📋 Salin</button>
+              <button type="button" class="btn btn-sm" id="btn-regen-room-code" style="display:none;">🎲 Acak</button>
+            </div>
+          </div>
+          <div class="me-sub">
+            Bagikan sandi 6 digit ini agar pengguna lain bisa langsung masuk ke server ini tanpa link.
           </div>
         </div>
       </div>
@@ -775,22 +833,43 @@
       "use strict";
 
       const OWNER_CODE = "Devlin.2122";
-      const STORAGE_KEY = "obrolin_unified_state_v1";
-      const SESSION_KEY = "obrolin_unified_session_v1";
-      const CLOUD_CFG_KEY = "obrolin_unified_cloud_v1";
+      const STORAGE_KEY = "obrolin_unified_state_v9";
+      const SESSION_KEY = "obrolin_unified_session_v9";
+      const ONLINE_CODE_KEY = "obrolin_online_channel_v9";
       const LONG_PRESS_MS = 480;
       const MOVE_CANCEL_PX = 10;
 
       const ROOMS = [
-        { id: "global", name: "Obrolan Global", icon: "🌍", desc: "Ruang diskusi bersama" },
-        { id: "vip_lounge", name: "Server Khusus VIP", icon: "⭐", desc: "Ruang eksklusif VIP (Kode: Obrol[tahun])", vipOnly: true },
-        { id: "ai_assistant", name: "ObrolinAI", icon: "🤖", desc: "Asisten AI mandiri, kalkulator & konverter" },
-        { id: "bot_perisai", name: "PerisaiBot", icon: "🛡️", desc: "Audit keamanan, anti-spam & pertahanan siber" },
-        { id: "bot_pemburu", name: "PemburuBot", icon: "🐞", desc: "Pelacakan & tiket bug otomatis" }
+        { id: "global", name: "Obrolan Global", icon: "🌍", desc: "Ruang diskusi bersama", defaultCode: "G4m9R2" },
+        { id: "vip_lounge", name: "Server Khusus VIP", icon: "⭐", desc: "Ruang eksklusif VIP (khusus akun VIP/Owner)", vipOnly: true, defaultCode: "V8p3X7" },
+        { id: "ai_assistant", name: "ObrolinAI", icon: "🤖", desc: "Asisten AI mandiri, kalkulator & konverter", defaultCode: "A2n7K5" },
+        { id: "bot_perisai", name: "PerisaiBot", icon: "🛡️", desc: "Audit keamanan, anti-spam & pertahanan siber", defaultCode: "P6t4M9" },
+        { id: "bot_pemburu", name: "PemburuBot", icon: "🐞", desc: "Pelacakan & tiket bug otomatis", defaultCode: "B9w2L4" }
       ];
 
-      function getExpectedVipCode() {
-        return "Obrol" + new Date().getFullYear();
+      function generate6DigitCode() {
+        const letters = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+        const digits = "23456789";
+        const all = letters + digits;
+        const arr = new Uint32Array(6);
+        if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(arr);
+        else for (let i = 0; i < 6; i++) arr[i] = Math.floor(Math.random() * 1e9);
+        const chars = [
+          letters[arr[0] % letters.length],
+          digits[arr[1] % digits.length]
+        ];
+        for (let i = 2; i < 6; i++) chars.push(all[arr[i] % all.length]);
+        for (let i = chars.length - 1; i > 0; i--) {
+          const j = arr[i] % (i + 1);
+          const tmp = chars[i]; chars[i] = chars[j]; chars[j] = tmp;
+        }
+        return chars.join("");
+      }
+
+      function buildDefaultServerCodes() {
+        const codes = {};
+        ROOMS.forEach((r) => { codes[r.id] = r.defaultCode; });
+        return codes;
       }
 
       function cloneSafe(obj) {
@@ -815,6 +894,7 @@
           alert: { active: false, message: "" },
           vipAccounts: ["Nadia"],
           sanctions: {},
+          serverCodes: buildDefaultServerCodes(),
           onlineUsers: {
             u_nadia: { id: "u_nadia", name: "Nadia", isOwner: false, lastSeen: now },
             u_dimas: { id: "u_dimas", name: "Dimas", isOwner: false, lastSeen: now },
@@ -824,12 +904,44 @@
           tickets: [],
           vipAuditLogs: [],
           messages: {
-            global: [{ id: "m1", sender: "PerisaiBot", role: "bot", text: "Selamat datang di Obrolin Final v8! Pesan terenkripsi AES-256-GCM. Ketik @ai, @perisai, atau @pemburu untuk memanggil tim bot.", time: now - 40000 }],
-            vip_lounge: [{ id: "m_vip1", sender: "ObrolinAI", role: "ai", text: "⭐ Selamat datang di Server Khusus VIP! Ruang ini hanya dapat dibuka dengan kode Obrol[tahun diakses] atau status VIP/Owner.", time: now - 35000 }],
-            ai_assistant: [{ id: "m2", sender: "ObrolinAI", role: "ai", text: "Halo! Saya ObrolinAI yang kini lebih mandiri. Coba ketik: 'hitung (12 + 8) * 3', 'konversi 5 km ke m', 'bantuan', atau 'waktu sekarang'.", time: now - 30000 }],
+            global: [{ id: "m1", sender: "PerisaiBot", role: "bot", text: "Selamat datang di Obrolin Final v11! Terhubung otomatis ke Firebase Realtime Database dengan sandi 6 digit per server.", time: now - 40000 }],
+            vip_lounge: [{ id: "m_vip1", sender: "ObrolinAI", role: "ai", text: "⭐ Selamat datang di Server Khusus VIP! Akses dibatasi untuk VIP/Owner dengan sandi 6 digit server.", time: now - 35000 }],
+            ai_assistant: [{ id: "m2", sender: "ObrolinAI", role: "ai", text: "Halo! Saya ObrolinAI. Coba ketik: 'hitung (12 + 8) * 3', 'konversi 5 km ke m', 'bantuan', atau 'waktu sekarang'.", time: now - 30000 }],
             bot_perisai: [{ id: "m3", sender: "PerisaiBot", role: "bot", text: "Sentinel AI aktif. Ketik 'status', 'scan', atau 'tips' untuk audit keamanan mandiri.", time: now - 20000 }],
             bot_pemburu: [{ id: "m4", sender: "PemburuBot", role: "bot", text: "Kirim laporan bug di sini untuk tiket progres otomatis, atau ketik 'daftar tiket' untuk melihat semua tiket.", time: now - 10000 }]
           }
+        };
+      }
+
+      function normalizeIncomingState(rawState) {
+        const base = defaultState();
+        if (!rawState || typeof rawState !== "object") return base;
+        const mergedCodes = { ...base.serverCodes };
+        if (rawState.serverCodes && typeof rawState.serverCodes === "object") {
+          Object.keys(rawState.serverCodes).forEach((k) => {
+            const val = String(rawState.serverCodes[k] || "").trim();
+            if (/^[A-Za-z0-9]{6}$/.test(val)) mergedCodes[k] = val;
+          });
+        }
+        return {
+          ...base,
+          lockdown: Boolean(rawState.lockdown),
+          alert: rawState.alert && typeof rawState.alert === "object"
+            ? { active: Boolean(rawState.alert.active), message: String(rawState.alert.message || "").slice(0, 180) }
+            : { active: false, message: "" },
+          vipAccounts: Array.isArray(rawState.vipAccounts)
+            ? rawState.vipAccounts.filter((x) => typeof x === "string" && x.trim()).slice(0, 200)
+            : base.vipAccounts,
+          sanctions: rawState.sanctions && typeof rawState.sanctions === "object" ? rawState.sanctions : {},
+          serverCodes: mergedCodes,
+          onlineUsers: rawState.onlineUsers && typeof rawState.onlineUsers === "object" ? rawState.onlineUsers : base.onlineUsers,
+          dms: Array.isArray(rawState.dms) ? rawState.dms.slice(0, 100) : [],
+          tickets: Array.isArray(rawState.tickets) ? rawState.tickets.slice(0, 200) : [],
+          vipAuditLogs: Array.isArray(rawState.vipAuditLogs) ? rawState.vipAuditLogs.slice(0, 100) : [],
+          messages: rawState.messages && typeof rawState.messages === "object"
+            ? { ...base.messages, ...rawState.messages }
+            : base.messages,
+          rev: Number.isFinite(Number(rawState.rev)) ? Number(rawState.rev) : 1
         };
       }
 
@@ -852,11 +964,127 @@
         }
       })();
 
+      const FIREBASE_DB_URL = "https://obrolin-cf67b-default-rtdb.asia-southeast1.firebasedatabase.app";
+      const FIREBASE_ROOT_NODE = "obrolin_v2_live";
+
+      let onlineChannelCode = (() => {
+        const saved = (storageGet(ONLINE_CODE_KEY) || "").trim();
+        return /^[A-Za-z0-9]{6}$/.test(saved) ? saved : "O9b4K1";
+      })();
+
+      let firebaseSyncTimer = null;
+      let firebaseLastPushAt = 0;
+      let firebasePushInFlight = false;
+      let firebasePullInFlight = false;
+      let firebasePendingPush = false;
+      let firebaseStatus = "live"; // live | syncing | offline
+      let firebaseLastSyncAt = 0;
+
+      function getFirebaseRoomUrl(channelCode = onlineChannelCode) {
+        const cleanCh = /^[A-Za-z0-9]{6}$/.test(String(channelCode || "").trim())
+          ? String(channelCode).trim()
+          : "O9b4K1";
+        return `${FIREBASE_DB_URL}/${FIREBASE_ROOT_NODE}/${encodeURIComponent(cleanCh)}.json`;
+      }
+
+      function setSyncStatus(status) {
+        firebaseStatus = status;
+        const pill = document.getElementById("cloud-connection-pill");
+        const badge = document.getElementById("online-sync-badge");
+        if (pill) {
+          pill.classList.toggle("live", status === "live");
+          if (status === "live") pill.textContent = "☁️ Live • " + onlineChannelCode;
+          else if (status === "syncing") pill.textContent = "🔄 Menyinkronkan • " + onlineChannelCode;
+          else pill.textContent = "📴 Offline (Cache) • " + onlineChannelCode;
+        }
+        if (badge) {
+          badge.textContent = status === "live" ? "☁️ Online Live" : status === "syncing" ? "🔄 Sinkron..." : "📴 Mode Cache";
+        }
+      }
+
+      async function pushStateToFirebase() {
+        if (typeof fetch !== "function") return;
+        const now = Date.now();
+        if (firebasePushInFlight || now - firebaseLastPushAt < 180) {
+          firebasePendingPush = true;
+          return;
+        }
+        firebasePushInFlight = true;
+        firebaseLastPushAt = now;
+        setSyncStatus("syncing");
+        try {
+          const payload = {
+            ...normalizeIncomingState(state),
+            updatedAt: now,
+            channel: onlineChannelCode
+          };
+          const res = await fetch(getFirebaseRoomUrl(onlineChannelCode), {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+            keepalive: true
+          });
+          if (res.ok) {
+            firebaseLastSyncAt = Date.now();
+            setSyncStatus("live");
+          } else {
+            setSyncStatus("offline");
+          }
+        } catch (_e) {
+          setSyncStatus("offline");
+        } finally {
+          firebasePushInFlight = false;
+          if (firebasePendingPush) {
+            firebasePendingPush = false;
+            setTimeout(pushStateToFirebase, 260);
+          }
+        }
+      }
+
+      async function pullStateFromFirebase(notifyUser = false) {
+        if (typeof fetch !== "function" || firebasePullInFlight) return;
+        firebasePullInFlight = true;
+        try {
+          const res = await fetch(getFirebaseRoomUrl(onlineChannelCode), {
+            method: "GET",
+            cache: "no-store"
+          });
+          if (!res.ok) {
+            setSyncStatus("offline");
+            return;
+          }
+          const remote = await res.json();
+          firebaseLastSyncAt = Date.now();
+          setSyncStatus("live");
+          if (!remote || typeof remote !== "object") return;
+          const normalized = normalizeIncomingState(remote);
+          const localRev = Number(state.rev) || 0;
+          const remoteRev = Number(normalized.rev) || 0;
+          if (remoteRev > localRev || JSON.stringify(normalized.messages) !== JSON.stringify(state.messages)) {
+            state = normalized;
+            storageSet(STORAGE_KEY, JSON.stringify(state));
+            enforceGuards();
+            syncAlertUi();
+            if (currentUser) {
+              renderSidebar();
+              renderMessages();
+              if (currentUser.isOwner) renderVipAuditLogs();
+            }
+            if (notifyUser) showToast("☁️ Data terbaru diambil dari Firebase.");
+          } else if (notifyUser) {
+            showToast("✅ Sudah tersinkron dengan Firebase.");
+          }
+        } catch (_e) {
+          setSyncStatus("offline");
+          if (notifyUser) showToast("⚠️ Gagal mengambil data dari Firebase, memakai cache lokal.");
+        } finally {
+          firebasePullInFlight = false;
+        }
+      }
+
       const MIXED_PASS_REGEX = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{6}$/;
-      const CLOUD_TIMEOUT_MS = 8000;
       const SEND_COOLDOWN_MS = 450;
       let lastSendAt = 0;
-      let cloudBackoffMs = 4000;
 
       function secureEquals(a, b) {
         const sa = String(a ?? "");
@@ -869,96 +1097,24 @@
         return diff === 0;
       }
 
-      async function computeStateChecksum(payloadObj) {
-        const canonical = JSON.stringify(payloadObj);
-        if (window.crypto && crypto.subtle) {
-          try {
-            const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(canonical));
-            return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
-          } catch (_e) {}
+      function getServerCode(roomId) {
+        if (!state.serverCodes) state.serverCodes = buildDefaultServerCodes();
+        if (!state.serverCodes[roomId]) {
+          const found = ROOMS.find((r) => r.id === roomId);
+          state.serverCodes[roomId] = found ? found.defaultCode : generate6DigitCode();
         }
-        let h = 2166136261;
-        for (let i = 0; i < canonical.length; i++) {
-          h ^= canonical.charCodeAt(i);
-          h = Math.imul(h, 16777619);
-        }
-        return (h >>> 0).toString(16);
-      }
-
-      function normalizeIncomingState(rawState) {
-        const base = defaultState();
-        if (!rawState || typeof rawState !== "object") return base;
-        const merged = {
-          ...base,
-          lockdown: Boolean(rawState.lockdown),
-          alert: rawState.alert && typeof rawState.alert === "object"
-            ? { active: Boolean(rawState.alert.active), message: String(rawState.alert.message || "").slice(0, 180) }
-            : { active: false, message: "" },
-          vipAccounts: Array.isArray(rawState.vipAccounts)
-            ? rawState.vipAccounts.filter((x) => typeof x === "string" && x.trim()).slice(0, 200)
-            : base.vipAccounts,
-          sanctions: rawState.sanctions && typeof rawState.sanctions === "object" ? rawState.sanctions : {},
-          onlineUsers: rawState.onlineUsers && typeof rawState.onlineUsers === "object" ? rawState.onlineUsers : base.onlineUsers,
-          dms: Array.isArray(rawState.dms) ? rawState.dms.slice(0, 100) : [],
-          tickets: Array.isArray(rawState.tickets) ? rawState.tickets.slice(0, 200) : [],
-          vipAuditLogs: Array.isArray(rawState.vipAuditLogs) ? rawState.vipAuditLogs.slice(0, 100) : [],
-          messages: rawState.messages && typeof rawState.messages === "object"
-            ? { ...base.messages, ...rawState.messages }
-            : base.messages,
-          rev: Number.isFinite(Number(rawState.rev)) ? Number(rawState.rev) : 1
-        };
-        return merged;
-      }
-
-      async function fetchWithTimeout(url, options = {}, timeoutMs = CLOUD_TIMEOUT_MS) {
-        const ctrl = typeof AbortController === "function" ? new AbortController() : null;
-        const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
-        try {
-          return await fetch(url, { ...options, signal: ctrl ? ctrl.signal : undefined });
-        } finally {
-          if (timer) clearTimeout(timer);
-        }
-      }
-
-      function loadCloudConfig() {
-        try {
-          const saved = JSON.parse(storageGet(CLOUD_CFG_KEY) || "null");
-          if (saved && typeof saved === "object") {
-            return {
-              endpoint: typeof saved.endpoint === "string" && /^https:\/\//i.test(saved.endpoint) ? saved.endpoint : "",
-              password: typeof saved.password === "string" ? saved.password : ""
-            };
-          }
-        } catch (_e) {}
-        const winCfg = window.__OBROLIN_ONLINE_CONFIG__ || {};
-        return {
-          endpoint: typeof winCfg.endpoint === "string" && /^https:\/\//i.test(winCfg.endpoint) ? winCfg.endpoint : "",
-          password: typeof winCfg.password === "string" ? winCfg.password : ""
-        };
-      }
-
-      let cloudCfg = loadCloudConfig();
-      let cloudEndpoint = cloudCfg.endpoint;
-      let cloudServerPassword = cloudCfg.password;
-
-      function buildCloudHeaders(includeJson = false) {
-        const headers = {};
-        if (includeJson) headers["Content-Type"] = "application/json";
-        if (cloudServerPassword) headers["X-Server-Password"] = cloudServerPassword;
-        return headers;
+        return state.serverCodes[roomId];
       }
 
       let activeRoomId = "global";
       let showCipher = false;
       let searchQuery = "";
       let isSending = false;
-      let isCloudSyncing = false;
-      let cloudPollTimer = null;
       let pressTimer = null;
       let pressTriggered = false;
       let pressX = 0, pressY = 0;
 
-      const bc = typeof BroadcastChannel === "function" ? new BroadcastChannel("obrolin_unified_bc") : null;
+      const bc = typeof BroadcastChannel === "function" ? new BroadcastChannel("obrolin_unified_bc_" + onlineChannelCode) : null;
 
       function showToast(msg) {
         const box = document.getElementById("toast-container");
@@ -969,103 +1125,35 @@
         setTimeout(() => { el.style.opacity = "0"; setTimeout(() => el.remove(), 220); }, 2500);
       }
 
-      async function pushStateToCloud() {
-        if (!cloudEndpoint || isCloudSyncing) return;
-        isCloudSyncing = true;
-        try {
-          state.rev = (Number(state.rev) || 0) + 1;
-          const checksum = await computeStateChecksum(state);
-          const res = await fetchWithTimeout(cloudEndpoint, {
-            method: "PUT",
-            headers: {
-              ...buildCloudHeaders(true),
-              "X-State-Checksum": checksum,
-              "X-State-Rev": String(state.rev)
-            },
-            body: JSON.stringify({ state, checksum, rev: state.rev, updatedAt: Date.now() })
-          });
-          if (!res.ok) throw new Error("HTTP " + res.status);
-          cloudBackoffMs = 4000;
-        } catch (_e) {
-          cloudBackoffMs = Math.min(20000, Math.round(cloudBackoffMs * 1.5));
-        } finally {
-          isCloudSyncing = false;
-        }
-      }
-
       function saveState(broadcast = true) {
+        state.rev = (Number(state.rev) || 0) + 1;
         storageSet(STORAGE_KEY, JSON.stringify(state));
         if (broadcast && bc) {
           try { bc.postMessage({ type: "SYNC", payload: state }); } catch (_e) {}
         }
-        if (cloudEndpoint) pushStateToCloud();
-      }
-
-      async function pullStateFromCloud(notify = false) {
-        if (!cloudEndpoint || isCloudSyncing) return;
-        isCloudSyncing = true;
-        try {
-          const res = await fetchWithTimeout(cloudEndpoint, {
-            method: "GET",
-            cache: "no-store",
-            headers: buildCloudHeaders(false)
-          });
-          if (!res.ok) throw new Error("HTTP " + res.status);
-          const data = await res.json();
-          const remote = data && data.state ? data.state : data;
-          if (remote && typeof remote === "object" && remote.messages) {
-            const merged = normalizeIncomingState(remote);
-            if (data && data.checksum) {
-              const expectedSum = await computeStateChecksum(remote);
-              if (!secureEquals(String(data.checksum), expectedSum)) {
-                if (notify) showToast("⚠️ Integritas checksum cloud tidak cocok.");
-                return;
-              }
-            }
-            const curRev = Number(state.rev) || 0;
-            const remRev = Number(merged.rev) || 0;
-            if ((remRev > curRev || remRev === 0) && JSON.stringify(merged) !== JSON.stringify(state)) {
-              state = merged;
-              storageSet(STORAGE_KEY, JSON.stringify(state));
-              enforceGuards();
-              syncAlertUi();
-              if (currentUser) { renderSidebar(); await renderMessages(); }
-              if (notify) showToast("🌐 Tersinkronisasi aman dari cloud.");
-            }
-          }
-          cloudBackoffMs = 4000;
-        } catch (_e) {
-          cloudBackoffMs = Math.min(20000, Math.round(cloudBackoffMs * 1.5));
-          if (notify) showToast("⚠️ Gagal sinkronisasi cloud (otomatis coba ulang).");
-        } finally {
-          isCloudSyncing = false;
+        if (broadcast) {
+          pushStateToFirebase();
         }
       }
 
-      function updateCloudPill() {
-        const pill = document.getElementById("cloud-connection-pill");
-        const st = document.getElementById("cloud-config-status");
-        const inp = document.getElementById("cloud-endpoint-input");
-        const passInp = document.getElementById("cloud-password-input");
-        if (inp && document.activeElement !== inp) inp.value = cloudEndpoint || "";
-        if (passInp && document.activeElement !== passInp) passInp.value = cloudServerPassword || "";
-        if (cloudEndpoint) {
-          if (pill) { pill.classList.add("live"); pill.textContent = "🌐 Online (Sandi Aktif)"; }
-          if (st) { st.className = "badge badge-e2ee"; st.textContent = "Terhubung"; }
-        } else {
-          if (pill) { pill.classList.remove("live"); pill.textContent = "🌐 Mode Lokal/Tab"; }
-          if (st) { st.className = "badge badge-bot"; st.textContent = "Lokal"; }
-        }
+      function updateOnlineBadge() {
+        const inp = document.getElementById("online-workspace-input");
+        if (inp && document.activeElement !== inp) inp.value = onlineChannelCode;
+        setSyncStatus(firebaseStatus);
       }
 
       function startCloudPolling() {
-        if (cloudPollTimer) { clearInterval(cloudPollTimer); cloudPollTimer = null; }
-        updateCloudPill();
-        if (!cloudEndpoint) return;
-        pullStateFromCloud(false);
-        cloudPollTimer = setInterval(() => {
-          if (!document.hidden) pullStateFromCloud(false);
-        }, 4000);
+        updateOnlineBadge();
+        if (currentUser && state.onlineUsers) {
+          const uid = "u_" + currentUser.name.toLowerCase().replace(/[^a-z0-9_]/g, "_");
+          state.onlineUsers[uid] = { id: uid, name: currentUser.name, isOwner: Boolean(currentUser.isOwner), lastSeen: Date.now() };
+          storageSet(STORAGE_KEY, JSON.stringify(state));
+        }
+        pullStateFromFirebase(false);
+        if (firebaseSyncTimer) clearInterval(firebaseSyncTimer);
+        firebaseSyncTimer = setInterval(() => {
+          if (!document.hidden) pullStateFromFirebase(false);
+        }, 3500);
       }
 
       // AES-256-GCM Encryption
@@ -1557,7 +1645,7 @@
       function perisaiReply(q) {
         const low = String(q || "").trim().toLowerCase();
         if (low.includes("status") || low.includes("scan")) {
-          const mode = cloudEndpoint ? "Online Cloud HTTPS + Sandi 6 Digit" : "Mode Lokal/Tab Mandiri";
+          const mode = "Online Lancar (Kanal " + onlineChannelCode + " • Sandi 6 Digit)";
           const totalUsers = Object.keys(state.onlineUsers || {}).length;
           const totalSanctions = Object.keys(state.sanctions || {}).length;
           return `🛡️ Audit PerisaiBot:\n• Enkripsi: AES-256-GCM AKTIF\n• Koneksi: ${mode}\n• Pengguna online: ${totalUsers}\n• Akun disanksi: ${totalSanctions}\n• Percobaan VIP gagal: ${(state.vipAuditLogs || []).length}\n• Global Lockdown: ${state.lockdown ? "AKTIF" : "NONAKTIF"}`;
@@ -1629,13 +1717,13 @@
         const rmBtn = e.target.closest("[data-room-id]");
         if (rmBtn) {
           const targetRoom = rmBtn.dataset.roomId;
-          if (targetRoom === "vip_lounge" && currentUser && !currentUser.isOwner && !isVip(currentUser.name)) {
-            const errEl = document.getElementById("vip-gate-error");
-            const inpEl = document.getElementById("vip-code-input");
-            if (errEl) errEl.style.display = "none";
-            if (inpEl) inpEl.value = "";
-            document.getElementById("vip-gate-modal").classList.add("active");
-            if (inpEl) setTimeout(() => inpEl.focus(), 60);
+          if (targetRoom === activeRoomId) {
+            document.getElementById("sidebar").classList.remove("open");
+            document.getElementById("sidebar-backdrop").classList.remove("active");
+            return;
+          }
+          if (ROOMS.some((r) => r.id === targetRoom)) {
+            openServerGateModal(targetRoom);
             return;
           }
           activeRoomId = targetRoom;
@@ -1766,7 +1854,7 @@
         renderSidebar(); renderMessages();
       });
       document.getElementById("sidebar-settings-btn").addEventListener("click", () => {
-        updateCloudPill();
+        updateOnlineBadge();
         document.getElementById("settings-modal").classList.add("active");
       });
       function renderVipAuditLogs() {
@@ -1856,44 +1944,166 @@
         return chars.join("");
       }
 
-      const genPassBtn = document.getElementById("btn-gen-cloud-pass");
-      if (genPassBtn) {
-        genPassBtn.addEventListener("click", () => {
-          const passInp = document.getElementById("cloud-password-input");
-          const code = generate6DigitServerPass();
-          passInp.value = code;
-          showToast("🎲 Sandi acak 6 digit dibuat: " + code);
+      function openServerGateModal(preselectRoomId = "") {
+        const sel = document.getElementById("server-gate-select");
+        const inp = document.getElementById("server-gate-code-input");
+        const err = document.getElementById("server-gate-error");
+        if (sel) {
+          sel.textContent = "";
+          ROOMS.forEach((r) => {
+            const opt = document.createElement("option");
+            opt.value = r.id;
+            opt.textContent = `${r.icon} ${r.name}${r.vipOnly ? " (VIP)" : ""}`;
+            sel.appendChild(opt);
+          });
+          if (preselectRoomId && ROOMS.some((r) => r.id === preselectRoomId)) {
+            sel.value = preselectRoomId;
+          } else {
+            sel.value = activeRoomId;
+          }
+        }
+        if (err) err.style.display = "none";
+        if (inp) inp.value = "";
+        document.getElementById("server-gate-modal").classList.add("active");
+        if (inp) setTimeout(() => inp.focus(), 60);
+      }
+
+      function openRoomSettingsModal(roomId = activeRoomId) {
+        const meta = ROOMS.find((r) => r.id === roomId) || ROOMS[0];
+        const code = getServerCode(meta.id);
+        const nameEl = document.getElementById("room-settings-name");
+        const descEl = document.getElementById("room-settings-desc");
+        const codeEl = document.getElementById("room-settings-code");
+        const regenBtn = document.getElementById("btn-regen-room-code");
+        if (nameEl) nameEl.textContent = `${meta.icon} ${meta.name}`;
+        if (descEl) descEl.textContent = meta.desc;
+        if (codeEl) codeEl.textContent = code;
+        if (regenBtn) {
+          regenBtn.style.display = (currentUser && currentUser.isOwner) ? "inline-flex" : "none";
+          regenBtn.dataset.targetRoom = meta.id;
+        }
+        const copyBtn = document.getElementById("btn-copy-room-code");
+        if (copyBtn) copyBtn.dataset.codeValue = code;
+        document.getElementById("room-settings-modal").classList.add("active");
+      }
+
+      document.getElementById("open-server-gate-btn").addEventListener("click", () => {
+        openServerGateModal(activeRoomId);
+      });
+
+      document.getElementById("open-room-settings-btn").addEventListener("click", () => {
+        openRoomSettingsModal(activeRoomId);
+      });
+
+      document.getElementById("btn-copy-room-code").addEventListener("click", (e) => {
+        const val = e.currentTarget.dataset.codeValue || getServerCode(activeRoomId);
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          navigator.clipboard.writeText(val).catch(() => {});
+        }
+        showToast("📋 Sandi server disalin: " + val);
+      });
+
+      document.getElementById("btn-regen-room-code").addEventListener("click", (e) => {
+        if (!currentUser || !currentUser.isOwner) {
+          showToast("Hanya Owner yang dapat mengacak ulang sandi server.");
+          return;
+        }
+        const rid = e.currentTarget.dataset.targetRoom || activeRoomId;
+        const fresh = generate6DigitCode();
+        state.serverCodes[rid] = fresh;
+        saveState(true);
+        openRoomSettingsModal(rid);
+        showToast("🎲 Sandi server baru: " + fresh);
+      });
+
+      const serverGateForm = document.getElementById("server-gate-form");
+      if (serverGateForm) {
+        serverGateForm.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const sel = document.getElementById("server-gate-select");
+          const inp = document.getElementById("server-gate-code-input");
+          const errEl = document.getElementById("server-gate-error");
+          const targetRoom = sel ? sel.value : activeRoomId;
+          const inputCode = (inp ? inp.value : "").trim();
+          const expectedCode = getServerCode(targetRoom);
+
+          function logFail(reason) {
+            if (!Array.isArray(state.vipAuditLogs)) state.vipAuditLogs = [];
+            state.vipAuditLogs.push({
+              id: "vip_log_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+              user: currentUser ? currentUser.name : "Tamu",
+              reason,
+              codeAttempt: `${targetRoom}:${inputCode.slice(0, 12)}`,
+              time: Date.now()
+            });
+            if (state.vipAuditLogs.length > 100) state.vipAuditLogs = state.vipAuditLogs.slice(-100);
+            saveState(true);
+            renderVipAuditLogs();
+          }
+
+          if (targetRoom === "vip_lounge" && (!currentUser || (!currentUser.isOwner && !isVip(currentUser.name)))) {
+            logFail("non_vip");
+            if (errEl) {
+              errEl.textContent = "Akses ditolak: akun non-VIP tidak diizinkan masuk ke Server Khusus VIP.";
+              errEl.style.display = "block";
+            }
+            showToast("⛔ Akses VIP ditolak untuk akun non-VIP.");
+            return;
+          }
+
+          if (!MIXED_PASS_REGEX.test(inputCode) || !secureEquals(inputCode, expectedCode)) {
+            logFail("wrong_code");
+            if (errEl) {
+              errEl.textContent = "Sandi salah! Masukkan sandi 6 digit (huruf & angka) yang sesuai untuk server ini.";
+              errEl.style.display = "block";
+            }
+            showToast("❌ Sandi server 6 digit salah.");
+            return;
+          }
+
+          if (errEl) errEl.style.display = "none";
+          document.getElementById("server-gate-modal").classList.remove("active");
+          activeRoomId = targetRoom;
+          document.getElementById("sidebar").classList.remove("open");
+          document.getElementById("sidebar-backdrop").classList.remove("active");
+          renderSidebar();
+          renderMessages();
+          showToast("✅ Berhasil masuk ke server!");
         });
       }
 
-      document.getElementById("btn-save-cloud-endpoint").addEventListener("click", () => {
-        const raw = (document.getElementById("cloud-endpoint-input").value || "").trim();
-        const pass = (document.getElementById("cloud-password-input").value || "").trim();
-        if (raw && !/^https:\/\//i.test(raw)) {
-          showToast("Gunakan URL https:// yang valid.");
+      const genOnlineBtn = document.getElementById("btn-gen-online-code");
+      if (genOnlineBtn) {
+        genOnlineBtn.addEventListener("click", () => {
+          const inp = document.getElementById("online-workspace-input");
+          const code = generate6DigitCode();
+          if (inp) inp.value = code;
+          showToast("🎲 Kode kanal online dibuat: " + code);
+        });
+      }
+
+      document.getElementById("btn-save-online-code").addEventListener("click", () => {
+        const inp = document.getElementById("online-workspace-input");
+        const code = (inp ? inp.value : "").trim();
+        if (!MIXED_PASS_REGEX.test(code)) {
+          showToast("Kode kanal wajib tepat 6 karakter campuran huruf & angka.");
           return;
         }
-        if (raw && !MIXED_PASS_REGEX.test(pass)) {
-          showToast("Sandi server wajib tepat 6 karakter campuran huruf & angka (tanpa spasi/simbol).");
-          return;
-        }
-        cloudEndpoint = raw;
-        cloudServerPassword = pass;
-        storageSet(CLOUD_CFG_KEY, JSON.stringify({ endpoint: cloudEndpoint, password: cloudServerPassword }));
-        startCloudPolling();
-        if (cloudEndpoint) { pushStateToCloud(); showToast("🌐 Endpoint online & sandi server aktif."); }
-        else showToast("Mode lokal/lintas-tab aktif.");
+        onlineChannelCode = code;
+        storageSet(ONLINE_CODE_KEY, onlineChannelCode);
+        updateOnlineBadge();
+        pullStateFromFirebase(false).then(() => {
+          saveState(true);
+          showToast("☁️ Kanal Firebase aktif: " + onlineChannelCode);
+        });
       });
-      document.getElementById("btn-sync-cloud-now").addEventListener("click", async () => {
-        if (!cloudEndpoint) { showToast("Masukkan URL https:// terlebih dahulu."); return; }
-        await pullStateFromCloud(true);
-      });
-      document.getElementById("btn-clear-cloud-endpoint").addEventListener("click", () => {
-        cloudEndpoint = "";
-        cloudServerPassword = "";
-        storageSet(CLOUD_CFG_KEY, JSON.stringify({ endpoint: "", password: "" }));
-        startCloudPolling();
-        showToast("Koneksi & sandi server diputus.");
+
+      document.getElementById("btn-sync-now").addEventListener("click", async () => {
+        await pullStateFromFirebase(true);
+        enforceGuards();
+        syncAlertUi();
+        renderSidebar();
+        renderMessages();
       });
 
       document.getElementById("btn-toggle-lockdown").addEventListener("click", () => {
@@ -1950,57 +2160,6 @@
         };
       }
 
-      // VIP Gate Modal Logic (Obrol[tahun diakses] — Non-VIP ditolak)
-      const vipGateForm = document.getElementById("vip-gate-form");
-      if (vipGateForm) {
-        vipGateForm.addEventListener("submit", (e) => {
-          e.preventDefault();
-          const inputCode = (document.getElementById("vip-code-input").value || "").trim();
-          const errEl = document.getElementById("vip-gate-error");
-          const expected = getExpectedVipCode();
-          const hasVipPrivilege = Boolean(currentUser && (currentUser.isOwner || isVip(currentUser.name)));
-
-          function recordVipFailLog(reason) {
-            if (!Array.isArray(state.vipAuditLogs)) state.vipAuditLogs = [];
-            state.vipAuditLogs.push({
-              id: "vip_log_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-              user: currentUser ? currentUser.name : "Tamu",
-              reason,
-              codeAttempt: inputCode.slice(0, 32),
-              time: Date.now()
-            });
-            if (state.vipAuditLogs.length > 100) {
-              state.vipAuditLogs = state.vipAuditLogs.slice(-100);
-            }
-            saveState(true);
-            renderVipAuditLogs();
-          }
-
-          if (!hasVipPrivilege) {
-            recordVipFailLog("non_vip");
-            errEl.textContent = "Akses ditolak: akun non-VIP tidak diizinkan masuk ke Server Khusus VIP.";
-            errEl.style.display = "block";
-            showToast("⛔ Akses VIP ditolak untuk akun non-VIP.");
-            return;
-          }
-
-          if (secureEquals(inputCode, expected)) {
-            errEl.style.display = "none";
-            document.getElementById("vip-gate-modal").classList.remove("active");
-            activeRoomId = "vip_lounge";
-            document.getElementById("sidebar").classList.remove("open");
-            document.getElementById("sidebar-backdrop").classList.remove("active");
-            renderSidebar();
-            renderMessages();
-            showToast("⭐ Akses Server Khusus VIP terbuka!");
-          } else {
-            recordVipFailLog("wrong_code");
-            errEl.textContent = "Kode salah! Gunakan format Obrol[tahun diakses].";
-            errEl.style.display = "block";
-          }
-        });
-      }
-
       // Global Error Boundary (Stabilitas Maksimal)
       window.addEventListener("error", () => {
         try { showToast("⚠️ Terjadi gangguan kecil yang sudah ditangani otomatis."); } catch (_e) {}
@@ -2009,12 +2168,41 @@
         try { if (ev && typeof ev.preventDefault === "function") ev.preventDefault(); } catch (_e) {}
       });
 
-      // Cloud sync exponential backoff retry on visibility return
-      document.addEventListener("visibilitychange", () => {
-        if (!document.hidden && cloudEndpoint) {
-          try { pullStateFromCloud(false); } catch (_e) {}
+      // Seamless cross-tab & visibility online sync
+      window.addEventListener("storage", (ev) => {
+        if (ev && ev.key === STORAGE_KEY && ev.newValue) {
+          try {
+            state = normalizeIncomingState(JSON.parse(ev.newValue));
+            enforceGuards();
+            syncAlertUi();
+            if (currentUser) {
+              renderSidebar();
+              renderMessages();
+              if (currentUser.isOwner) renderVipAuditLogs();
+            }
+          } catch (_e) {}
         }
       });
+
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) {
+          pullStateFromFirebase(false);
+          try {
+            const raw = storageGet(STORAGE_KEY);
+            if (raw) state = normalizeIncomingState(JSON.parse(raw));
+            enforceGuards();
+            syncAlertUi();
+            if (currentUser) { renderSidebar(); renderMessages(); }
+          } catch (_e) {}
+        }
+      });
+
+      window.addEventListener("online", () => {
+        setSyncStatus("syncing");
+        pullStateFromFirebase(false);
+        pushStateToFirebase();
+      });
+      window.addEventListener("offline", () => setSyncStatus("offline"));
 
       // Boot
       startCloudPolling();

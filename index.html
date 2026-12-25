@@ -891,6 +891,7 @@
             </div>
             <button type="button" class="btn btn-sm" id="open-server-gate-btn">🔑 Masuk Sandi</button>
             <button type="button" class="btn btn-sm" id="open-room-settings-btn">⚙️ Server</button>
+            <button type="button" class="btn btn-sm" id="clear-room-chat-btn" title="Bersihkan semua pesan di ruang ini">🧹 Bersihkan</button>
             <button type="button" class="btn btn-sm" id="toggle-cipher-btn">🔓 Cipher</button>
           </div>
         </header>
@@ -1546,7 +1547,7 @@
       }
 
       const MIXED_PASS_REGEX = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{6}$/;
-      const SEND_COOLDOWN_MS = 450;
+      const SEND_COOLDOWN_MS = 120;
       let lastSendAt = 0;
 
       function secureEquals(a, b) {
@@ -1785,29 +1786,41 @@
             vb.className = unlocked ? "badge badge-vip" : "badge badge-frozen";
             vb.textContent = unlocked ? "VIP" : "🔒";
             btn.appendChild(vb);
+          } else if (["ai_assistant", "bot_perisai", "bot_pemburu"].includes(r.id)) {
+            const bb = document.createElement("span");
+            bb.className = "badge badge-e2ee";
+            bb.textContent = "BEBAS";
+            btn.appendChild(bb);
           }
           mainList.appendChild(btn);
         });
 
         const onlineList = document.getElementById("online-users-list");
         onlineList.textContent = "";
-        const others = Object.values(state.onlineUsers || {}).filter((u) => u && u.name.toLowerCase() !== currentUser.name.toLowerCase());
-        document.getElementById("online-users-count").textContent = String(others.length);
-        if (others.length === 0) {
+        const activeCutoff = Date.now() - 1000 * 60 * 60 * 24;
+        const myUid = "u_" + currentUser.name.toLowerCase().replace(/[^a-z0-9_]/g, "_");
+        const rawOnline = Object.values(state.onlineUsers || {}).filter((u) => u && u.name && (!u.lastSeen || u.lastSeen >= activeCutoff));
+        const hasSelf = rawOnline.some((u) => u.name.toLowerCase() === currentUser.name.toLowerCase());
+        const onlineAccounts = hasSelf
+          ? rawOnline
+          : [{ id: myUid, name: currentUser.name, isOwner: Boolean(currentUser.isOwner), lastSeen: Date.now() }, ...rawOnline];
+        document.getElementById("online-users-count").textContent = String(onlineAccounts.length);
+        if (onlineAccounts.length === 0) {
           const empty = document.createElement("div");
           empty.className = "me-sub";
           empty.style.padding = "4px 8px";
-          empty.textContent = "Belum ada pengguna lain online.";
+          empty.textContent = "Belum ada akun yang online.";
           onlineList.appendChild(empty);
         }
-        others.forEach((u) => {
+        onlineAccounts.forEach((u) => {
+          const isSelf = u.name.toLowerCase() === currentUser.name.toLowerCase();
           const sanc = getSanction(u.name);
           const btn = document.createElement("button");
           btn.type = "button";
           btn.className = "room-item online-user-btn";
           btn.dataset.dmUser = u.name;
           btn.dataset.userId = u.id;
-          btn.title = currentUser.isOwner ? "Klik: DM • Tahan: Aksi Owner" : "Klik untuk DM";
+          btn.title = isSelf ? "Akun Anda (Online)" : (currentUser.isOwner ? "Klik: DM • Tahan: Aksi Owner" : "Klik untuk DM");
 
           const left = document.createElement("span");
           left.className = "room-item-left";
@@ -1815,10 +1828,12 @@
           dot.className = "online-dot" + (sanc ? (sanc.type === "banned" ? " banned" : " frozen") : "");
           const nm = document.createElement("span");
           nm.className = "room-item-name";
-          nm.textContent = u.name;
+          nm.textContent = isSelf ? (u.name + " (Anda)") : u.name;
           left.append(dot, nm);
 
-          if (isVip(u.name)) {
+          if (u.isOwner) {
+            const ob = document.createElement("span"); ob.className = "badge badge-owner"; ob.textContent = "OWNER"; left.appendChild(ob);
+          } else if (isVip(u.name)) {
             const vb = document.createElement("span"); vb.className = "badge badge-vip"; vb.textContent = "VIP"; left.appendChild(vb);
           }
           if (sanc) {
@@ -1828,7 +1843,9 @@
             left.appendChild(sb);
           }
 
-          const tag = document.createElement("span"); tag.className = "badge badge-bot"; tag.textContent = "DM";
+          const tag = document.createElement("span");
+          tag.className = isSelf ? "badge badge-e2ee" : "badge badge-bot";
+          tag.textContent = isSelf ? "ONLINE" : "DM";
           btn.append(left, tag);
           onlineList.appendChild(btn);
         });
@@ -1977,18 +1994,88 @@
         container.scrollTop = container.scrollHeight;
       }
 
+      function buildSingleMessageRow(m, plain, roomId) {
+        const isOwn = currentUser && m.sender === currentUser.name;
+        const row = document.createElement("div");
+        row.className = "msg-row " + (isOwn ? "own" : "other");
+
+        const av = document.createElement("div");
+        av.className = "avatar avatar-sm";
+        av.textContent = String(m.sender || "U").slice(0, 2).toUpperCase();
+
+        const wrap = document.createElement("div");
+        wrap.className = "msg-bubble-wrap";
+
+        const top = document.createElement("div");
+        top.className = "msg-meta-top";
+        const sn = document.createElement("span"); sn.className = "msg-sender"; sn.textContent = m.sender; top.appendChild(sn);
+        if (m.role === "owner") {
+          const b = document.createElement("span"); b.className = "badge badge-owner"; b.textContent = "OWNER"; top.appendChild(b);
+        } else if (m.role === "bot" || m.role === "ai") {
+          const b = document.createElement("span"); b.className = "badge badge-bot"; b.textContent = m.role.toUpperCase(); top.appendChild(b);
+        } else if (isVip(m.sender)) {
+          const b = document.createElement("span"); b.className = "badge badge-vip"; b.textContent = "VIP"; top.appendChild(b);
+        }
+        const tm = document.createElement("span");
+        tm.textContent = new Date(m.time || Date.now()).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+        top.appendChild(tm);
+
+        const bubble = document.createElement("div");
+        bubble.className = "msg-bubble";
+        const txtDiv = document.createElement("div");
+        txtDiv.textContent = plain;
+        bubble.appendChild(txtDiv);
+
+        if (m.ticketId) {
+          const tk = (state.tickets || []).find((t) => t.id === m.ticketId);
+          if (tk) {
+            const card = document.createElement("div"); card.className = "ticket-card";
+            card.textContent = `${tk.id} • ${tk.status} (${tk.progress}%)`;
+            const tr = document.createElement("div"); tr.className = "progress-track";
+            const fl = document.createElement("div"); fl.className = "progress-fill"; fl.style.width = tk.progress + "%";
+            tr.appendChild(fl); card.appendChild(tr); bubble.appendChild(card);
+          }
+        }
+
+        if (m.cipher) {
+          const cbox = document.createElement("div");
+          cbox.className = "ciphertext-box" + (showCipher ? " open" : "");
+          cbox.textContent = `${m.cipher.alg} | IV:${m.cipher.iv} | CT:${m.cipher.ct}`;
+          bubble.appendChild(cbox);
+        }
+
+        wrap.append(top, bubble);
+        row.append(av, wrap);
+        return row;
+      }
+
       async function pushMsg(roomId, sender, role, text, ticketId = null) {
         if (!state.messages[roomId]) state.messages[roomId] = [];
-        const cipher = await encryptText(text, roomId);
-        state.messages[roomId].push({
+        const msgObj = {
           id: "m_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-          sender, role, cipher, time: Date.now(), ticketId
-        });
+          sender, role, text, time: Date.now(), ticketId
+        };
+        state.messages[roomId].push(msgObj);
         if (state.messages[roomId].length > 300) {
           state.messages[roomId] = state.messages[roomId].slice(-300);
         }
+        if (activeRoomId === roomId && !searchQuery) {
+          const container = document.getElementById("messages-list");
+          if (container) {
+            const sysEmpty = container.querySelector(".system-msg");
+            if (sysEmpty && sysEmpty.textContent === "Belum ada pesan di ruang ini.") {
+              sysEmpty.remove();
+            }
+            container.appendChild(buildSingleMessageRow(msgObj, text, roomId));
+            container.scrollTop = container.scrollHeight;
+          }
+        }
+        const cipher = await encryptText(text, roomId);
+        msgObj.cipher = cipher;
+        delete msgObj.text;
+        const cacheKey = roomId + "::" + msgObj.id;
+        decryptCache.set(cacheKey, text);
         saveState(true);
-        if (activeRoomId === roomId) await renderMessages();
       }
 
       function openDM(targetName) {
@@ -2221,6 +2308,10 @@
         if (sanc && sanc.type === "banned") { showToast("🚫 Akun ini diban."); return; }
         currentUser = { name, isOwner };
         storageSet(SESSION_KEY, JSON.stringify(currentUser));
+        if (!state.onlineUsers || typeof state.onlineUsers !== "object") state.onlineUsers = {};
+        const uid = "u_" + name.toLowerCase().replace(/[^a-z0-9_]/g, "_");
+        state.onlineUsers[uid] = { id: uid, name, isOwner: Boolean(isOwner), lastSeen: Date.now() };
+        saveState(true);
         showScreen("app");
         enforceGuards();
         syncAlertUi();
@@ -2262,12 +2353,31 @@
             document.getElementById("sidebar-backdrop").classList.remove("active");
             return;
           }
+          const BOT_ROOM_IDS = new Set(["ai_assistant", "bot_perisai", "bot_pemburu"]);
+          if (BOT_ROOM_IDS.has(targetRoom)) {
+            activeRoomId = targetRoom;
+            document.getElementById("sidebar").classList.remove("open");
+            document.getElementById("sidebar-backdrop").classList.remove("active");
+            renderSidebar();
+            renderMessages();
+            document.getElementById("message-input").focus();
+            return;
+          }
           if (ROOMS.some((r) => r.id === targetRoom)) {
             openServerGateModal(targetRoom);
             return;
           }
           const matchedSrvChat = SERVER_CHATS.find((sc) => sc.id === targetRoom);
           if (matchedSrvChat) {
+            if (BOT_ROOM_IDS.has(matchedSrvChat.serverId)) {
+              activeRoomId = matchedSrvChat.id;
+              document.getElementById("sidebar").classList.remove("open");
+              document.getElementById("sidebar-backdrop").classList.remove("active");
+              renderSidebar();
+              renderMessages();
+              document.getElementById("message-input").focus();
+              return;
+            }
             openServerGateModal(matchedSrvChat.serverId);
             return;
           }
@@ -2393,6 +2503,15 @@
         showCipher = !showCipher;
         renderMessages();
       });
+      document.getElementById("clear-room-chat-btn").addEventListener("click", () => {
+        if (!currentUser) return;
+        if (!confirm("Bersihkan semua pesan di ruang obrolan ini?")) return;
+        if (!state.messages) state.messages = {};
+        state.messages[activeRoomId] = [];
+        saveState(true);
+        renderMessages();
+        showToast("🧹 Semua pesan di ruang ini telah dibersihkan.");
+      });
       let searchDebounceTimer = null;
       document.getElementById("search-input").addEventListener("input", (e) => {
         searchQuery = e.target.value.trim();
@@ -2496,6 +2615,15 @@
           } else {
             sel.value = activeRoomId;
           }
+          const syncReq = () => {
+            const isBot = ["ai_assistant", "bot_perisai", "bot_pemburu"].includes(sel.value);
+            if (inp) {
+              inp.required = !isBot;
+              inp.placeholder = isBot ? "Tidak perlu sandi untuk Tim Bot" : "Contoh: G4m9R2";
+            }
+          };
+          syncReq();
+          sel.onchange = syncReq;
         }
         if (err) err.style.display = "none";
         if (inp) inp.value = "";
@@ -2590,7 +2718,8 @@
             return;
           }
 
-          if (!MIXED_PASS_REGEX.test(inputCode) || !secureEquals(inputCode, expectedCode)) {
+          const isBotTarget = ["ai_assistant", "bot_perisai", "bot_pemburu"].includes(targetRoom);
+          if (!isBotTarget && (!MIXED_PASS_REGEX.test(inputCode) || !secureEquals(inputCode, expectedCode))) {
             logFail("wrong_code");
             if (errEl) {
               errEl.textContent = "Sandi salah! Masukkan sandi 6 digit (huruf & angka) yang sesuai untuk server ini.";

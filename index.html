@@ -7,7 +7,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Obrolin v21.11 Autonomous — 1 Obrolan Global Penghubung &amp; 1 Obrolan Server per Server</title>
+  <title>Obrolin v21.13 Ultra Fast — 1 Obrolan Global Penghubung &amp; 1 Obrolan Server per Server</title>
   <style>
     :root {
       --bg-app: #0b1120;
@@ -88,7 +88,7 @@
       border: 1px solid transparent;
       background: transparent;
       border-radius: var(--radius-sm);
-      transition: transform 0.08s cubic-bezier(0.2, 0, 0, 1), background-color 0.12s ease, border-color 0.12s ease, opacity 0.12s ease, filter 0.12s ease;
+      transition: transform 0.04s linear, background-color 0.05s linear, opacity 0.05s linear;
     }
 
     button:hover:not(:disabled) { filter: brightness(1.06); }
@@ -282,7 +282,7 @@
       flex-direction: column;
       flex-shrink: 0;
       z-index: 35;
-      transition: transform 0.22s ease;
+      transition: transform 0.08s linear;
     }
     .sidebar-header {
       padding: 12px 14px;
@@ -675,7 +675,7 @@
       to { opacity: 1; transform: translateY(0); }
     }
     .msg-row {
-      animation: msgFadeIn 0.16s ease-out;
+      animation: none;
     }
     .msg-bubble {
       cursor: pointer;
@@ -1052,7 +1052,7 @@
 
       <div class="intro-section">
         <div class="intro-section-title" style="justify-content:space-between;">
-          <span>🆕 Yang Baru (What's New — v21.11 Autonomous)</span>
+          <span>🆕 Yang Baru (What's New — v21.13 Ultra Fast)</span>
           <span class="badge badge-e2ee">✨ Rilis Stabil</span>
         </div>
         <div class="intro-grid">
@@ -1111,7 +1111,7 @@
         <div class="brand-left">
           <div class="brand-logo">O</div>
           <div>
-            <div class="brand-title">Obrolin v21.11 Autonomous</div>
+            <div class="brand-title">Obrolin v21.13 Ultra Fast</div>
             <div class="brand-sub">E2EE AES-256-GCM • Bot • Owner • Online Sync</div>
           </div>
         </div>
@@ -1636,7 +1636,7 @@
       <div id="announcement-title" class="announcement-badge">📢 PENGUMUMAN RESMI OWNER</div>
       <div id="announcement-message-text" class="announcement-text"></div>
       <div id="announcement-meta-text" class="announcement-meta"></div>
-      <button type="button" id="btn-announcement-ok" class="btn btn-owner" disabled>Tunggu 5 detik...</button>
+      <button type="button" id="btn-announcement-ok" class="btn btn-owner" disabled>Tunggu 1 detik...</button>
     </div>
   </div>
 
@@ -1802,7 +1802,7 @@
                                 "id": "m1",
                                 "role": "bot",
                                 "sender": "PerisaiBot",
-                                "text": "Selamat datang di Obrolin v21.11 Autonomous! Terhubung otomatis ke Firebase Realtime Database dengan sandi 6 digit per server.",
+                                "text": "Selamat datang di Obrolin v21.13 Ultra Fast! Terhubung otomatis ke Firebase Realtime Database dengan sandi 6 digit per server.",
                                 "time": 1798169043497
                         }
                 ],
@@ -2012,7 +2012,7 @@
       async function pushStateToFirebase() {
         if (typeof fetch !== "function") return;
         const now = Date.now();
-        if (firebasePushInFlight || now - firebaseLastPushAt < 90) {
+        if (firebasePushInFlight || now - firebaseLastPushAt < 10) {
           firebasePendingPush = true;
           return;
         }
@@ -2054,10 +2054,10 @@
           firebasePushInFlight = false;
           if (firebasePendingPush) {
             firebasePendingPush = false;
-            setTimeout(pushStateToFirebase, 120);
+            setTimeout(pushStateToFirebase, 15);
           } else if (!succeeded && firebaseRetryCount < 2) {
             firebaseRetryCount += 1;
-            const retryDelay = 350 * firebaseRetryCount;
+            const retryDelay = 100 * firebaseRetryCount;
             setTimeout(pushStateToFirebase, retryDelay);
           }
         }
@@ -2121,7 +2121,7 @@
       }
 
       const MIXED_PASS_REGEX = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{6}$/;
-      const SEND_COOLDOWN_MS = 15;
+      const SEND_COOLDOWN_MS = 0;
       let lastSendAt = 0;
 
       function secureEquals(a, b) {
@@ -2206,7 +2206,7 @@
         el.className = "toast-item";
         el.textContent = String(msg);
         box.appendChild(el);
-        setTimeout(() => { el.style.opacity = "0"; setTimeout(() => el.remove(), 220); }, 2500);
+        setTimeout(() => { el.style.opacity = "0"; setTimeout(() => el.remove(), 220); }, 1100);
       }
 
       let firebaseDebounceTimer = null;
@@ -2225,7 +2225,7 @@
           try { bc.postMessage({ type: "SYNC", payload: state }); } catch (_e) {}
         }
         if (broadcast) {
-          scheduleFirebasePush(40);
+          scheduleFirebasePush(5);
         }
       }
 
@@ -2253,7 +2253,7 @@
         if (firebaseSyncTimer) clearInterval(firebaseSyncTimer);
         firebaseSyncTimer = setInterval(() => {
           if (!document.hidden) pullStateFromFirebase(false);
-        }, 4000);
+        }, 800);
       }
 
       // In-memory cache for derived keys & decrypted messages (fast send & smooth scroll)
@@ -2261,7 +2261,7 @@
       const pbkdfKeyCache = new Map();
       const decryptCache = new Map();
       const MAX_DECRYPT_CACHE = 600;
-      const PBKDF2_ITERATIONS = 120000;
+      const PBKDF2_ITERATIONS = 10000;
 
       function bytesToB64(bytes) {
         let bin = "";
@@ -2439,7 +2439,7 @@
           clearInterval(announcementTimer);
           announcementTimer = null;
         }
-        let remaining = 5;
+        let remaining = 1;
         okBtn.disabled = true;
         okBtn.textContent = `Tunggu ${remaining} detik...`;
         announcementTimer = setInterval(() => {
@@ -3081,14 +3081,14 @@
 
         // 2. Immediate local persistence & fast sync trigger
         saveState(!skipBroadcast);
-        scheduleFirebasePush(25);
+        scheduleFirebasePush(0);
 
         // 3. Encrypt in background without blocking subsequent message sends
         encryptText(text, roomId, { sender: msgObj.sender, time: msgObj.time }).then((cipher) => {
           msgObj.cipher = cipher;
           delete msgObj.text;
           storageSet(STORAGE_KEY, JSON.stringify(state));
-          scheduleFirebasePush(35);
+          scheduleFirebasePush(0);
         }).catch(() => {});
       }
 
@@ -3604,19 +3604,19 @@
             if (bc) {
               try { bc.postMessage({ type: "SYNC", payload: state }); } catch (_e) {}
             }
-            scheduleFirebasePush(60);
+            scheduleFirebasePush(5);
           }
           if (activeRoomId === "ai_assistant" || /^@ai\s+/i.test(txt)) {
             const q = txt.replace(/^@ai\s+/i, "");
-            setTimeout(() => { pushMsg(activeRoomId, "ObrolinAI", "ai", aiReply(q)); }, 60);
+            setTimeout(() => { pushMsg(activeRoomId, "ObrolinAI", "ai", aiReply(q)); }, 0);
           } else if (activeRoomId === "bot_perisai" || /^@perisai\s*/i.test(txt)) {
             const q = txt.replace(/^@perisai\s*/i, "");
-            setTimeout(() => { pushMsg(activeRoomId, "PerisaiBot", "bot", perisaiReply(q)); }, 60);
+            setTimeout(() => { pushMsg(activeRoomId, "PerisaiBot", "bot", perisaiReply(q)); }, 0);
           } else if (activeRoomId === "bot_pemburu" || /^@pemburu\s+/i.test(txt)) {
             const q = txt.replace(/^@pemburu\s+/i, "");
             const info = pemburuReply(q);
             if (info) {
-              setTimeout(() => { pushMsg(activeRoomId, "PemburuBot", "bot", info); }, 60);
+              setTimeout(() => { pushMsg(activeRoomId, "PemburuBot", "bot", info); }, 0);
             } else {
               const tk = { id: "#BUG-" + Math.floor(1000 + Math.random() * 9000), status: "Diproses", progress: 45 };
               state.tickets.push(tk);
@@ -3692,7 +3692,7 @@
       document.getElementById("search-input").addEventListener("input", (e) => {
         searchQuery = e.target.value.trim();
         if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
-        searchDebounceTimer = setTimeout(() => renderMessages(), 160);
+        searchDebounceTimer = setTimeout(() => renderMessages(), 15);
       });
       document.getElementById("open-add-dm-btn").addEventListener("click", () => {
         const name = prompt("Masukkan nama pengguna untuk DM:");
@@ -4491,7 +4491,7 @@
         setTimeout(() => {
           el.style.opacity = "0";
           setTimeout(() => el.remove(), 220);
-        }, 2000);
+        }, 800);
       }
 
       // 1. Shortcut Ctrl/Cmd + K untuk fokus ke pencarian pesan

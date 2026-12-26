@@ -7,7 +7,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Obrolin v20 Final — 1 Obrolan Global Penghubung &amp; 1 Obrolan Server per Server</title>
+  <title>Obrolin v21 Stable — 1 Obrolan Global Penghubung &amp; 1 Obrolan Server per Server</title>
   <style>
     :root {
       --bg-app: #0b1120;
@@ -497,6 +497,23 @@
       font-size: 14px !important;
       min-height: 38px;
     }
+
+    .intro-badge-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .intro-tip-banner {
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px dashed rgba(56, 189, 248, 0.4);
+      border-radius: var(--radius-md);
+      padding: 11px 14px;
+      font-size: 0.82rem;
+      line-height: 1.5;
+      color: var(--text-main);
+    }
+    .intro-tip-banner strong { color: var(--accent); }
 
     /* === INTRO / SEBELUM LOGIN SCREEN === */
     .intro-card {
@@ -1034,6 +1051,35 @@
       </div>
 
       <div class="intro-section">
+        <div class="intro-section-title" style="justify-content:space-between;">
+          <span>🆕 Yang Baru (What's New — v21 Stable)</span>
+          <span class="badge badge-e2ee">✨ Rilis Stabil</span>
+        </div>
+        <div class="intro-grid">
+          <div class="intro-feature">
+            <strong>🛡️ Privasi Mode Anonim Lebih Ketat</strong>
+            <span>Saat Owner mengaktifkan mode anonim, penerusan pesan dari Obrolan Global ke Obrolan Server tidak lagi menampilkan nama asli.</span>
+          </div>
+          <div class="intro-feature">
+            <strong>🔄 Sinkronisasi VIP &amp; Logout Bersih</strong>
+            <span>Status online dan pratinjau balasan otomatis dibersihkan saat keluar. Akses VIP juga langsung diperbarui otomatis jika status berubah.</span>
+          </div>
+          <div class="intro-feature">
+            <strong>🧹 Reset &amp; Modal Lebih Responsif</strong>
+            <span>Reset obrolan divalidasi khusus Owner dan membersihkan cache dekripsi. Jendela modal kini bisa ditutup dengan klik area luar (backdrop).</span>
+          </div>
+          <div class="intro-feature">
+            <strong>⚡ Stabilitas &amp; Draf Otomatis</strong>
+            <span>Draf pesan tersimpan otomatis selama sesi berlangsung, ditambah shortcut <code>Ctrl/Cmd + K</code> untuk pencarian dan salin cepat lewat klik ganda.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="intro-tip-banner">
+        <strong>💡 Tips Cepat Sebelum Masuk:</strong> Jika membuka Obrolin di dua HP atau tab sekaligus, pastikan <em>Kode Kanal Online</em> sama di kedua perangkat agar pesan &amp; status langsung tersinkron. Tekan <code>Ctrl/Cmd + K</code> saat di ruang chat untuk mencari pesan lebih cepat.
+      </div>
+
+      <div class="intro-section">
         <div class="intro-section-title">📖 Cara Menggunakan Obrolin</div>
         <ol class="intro-steps">
           <li><strong>Masuk ke Akun:</strong> Tekan tombol <em>Lanjut ke Halaman Login</em>, lalu pilih tab <strong>Tamu</strong>, <strong>Username</strong>, atau <strong>Owner</strong>.</li>
@@ -1069,7 +1115,7 @@
         <div class="brand-left">
           <div class="brand-logo">O</div>
           <div>
-            <div class="brand-title">Obrolin v20 Final</div>
+            <div class="brand-title">Obrolin v21 Stable</div>
             <div class="brand-sub">E2EE AES-256-GCM • Bot • Owner • Online Sync</div>
           </div>
         </div>
@@ -1082,6 +1128,9 @@
       </div>
 
       <button type="button" id="btn-back-intro" class="btn btn-sm" style="align-self:flex-start;">← Lihat Info, Cara Pakai &amp; List Owner/VIP</button>
+      <div style="font-size:0.8rem; color:var(--text-muted); background:var(--bg-surface-2); border:1px solid var(--border); border-radius:var(--radius-sm); padding:9px 12px; line-height:1.45;">
+        💡 Belum sempat baca panduan? Klik tombol di atas untuk melihat <strong>Fasilitas</strong>, <strong>What's New v21</strong>, cara pakai, dan daftar <strong>Owner/VIP</strong>.
+      </div>
       <div class="tabs-bar" role="tablist">
         <button type="button" class="tab-btn active" data-login-tab="guest">Tamu</button>
         <button type="button" class="tab-btn" data-login-tab="user">Username</button>
@@ -1111,7 +1160,7 @@
       <form id="login-form-owner" class="list-stack" data-tab-panel="owner" style="display:none;">
         <div class="form-group">
           <label class="form-label" for="owner-code-input">Kode Akses Owner</label>
-          <input id="owner-code-input" type="password" placeholder="Masukkan kode Owner (default: Devlin.2122)" required />
+          <input id="owner-code-input" type="password" placeholder="Masukkan kode akses Owner" required />
         </div>
         <button type="submit" class="btn btn-owner">👑 Masuk Sebagai Owner</button>
       </form>
@@ -1649,20 +1698,7 @@
                 "global": "G4m9R2",
                 "vip_lounge": "V8p3X7"
         },
-        "onlineUsers": {
-                "u_dd": {
-                        "id": "u_dd",
-                        "isOwner": false,
-                        "lastSeen": 1798170710592,
-                        "name": "Dd"
-                },
-                "u_devlin_2122": {
-                        "id": "u_devlin_2122",
-                        "isOwner": true,
-                        "lastSeen": 1798170562550,
-                        "name": "Devlin.2122"
-                }
-        },
+        "onlineUsers": {},
         "dms": [
                 {
                         "desc": "Chat pribadi dengan Nadia",
@@ -1673,15 +1709,7 @@
         ],
         "tickets": [],
         "reports": [],
-        "vipAuditLogs": [
-                {
-                        "codeAttempt": "global:O9b4K1",
-                        "id": "vip_log_1798170863649_vin2",
-                        "reason": "wrong_code",
-                        "time": 1798170863650,
-                        "user": "Dd"
-                }
-        ],
+        "vipAuditLogs": [],
         "messages": {
                 "ai_assistant": [
                         {
@@ -1715,41 +1743,8 @@
                                 "id": "m1",
                                 "role": "bot",
                                 "sender": "PerisaiBot",
-                                "text": "Selamat datang di Obrolin v20 Final v11! Terhubung otomatis ke Firebase Realtime Database dengan sandi 6 digit per server.",
+                                "text": "Selamat datang di Obrolin v21 Stable! Terhubung otomatis ke Firebase Realtime Database dengan sandi 6 digit per server.",
                                 "time": 1798169043497
-                        },
-                        {
-                                "cipher": {
-                                        "alg": "AES-256-GCM",
-                                        "ct": "TootpHaJzARL2lRhhWJntAMH",
-                                        "iv": "lyairWs9+i36dR56"
-                                },
-                                "id": "m_1798169196020_wmyy",
-                                "role": "user",
-                                "sender": "Dd",
-                                "time": 1798169196024
-                        },
-                        {
-                                "cipher": {
-                                        "alg": "AES-256-GCM",
-                                        "ct": "iHsF15Ewk+3AoNOEAcZlpIetdQ==",
-                                        "iv": "idg1MPyltn4iFBMm"
-                                },
-                                "id": "m_1798170765316_xl8a",
-                                "role": "user",
-                                "sender": "Dd",
-                                "time": 1798170765316
-                        },
-                        {
-                                "cipher": {
-                                        "alg": "AES-256-GCM",
-                                        "ct": "MK+zMkgL20XORhsBTKhVsQbj7w==",
-                                        "iv": "q6+HLOpEeSNbxst8"
-                                },
-                                "id": "m_1798169157779_ayfk",
-                                "role": "owner",
-                                "sender": "Devlin.2122",
-                                "time": 1798169157779
                         }
                 ],
                 "vip_lounge": [
@@ -2040,6 +2035,10 @@
             storageSet(STORAGE_KEY, JSON.stringify(state));
             enforceGuards();
             syncAlertUi(); syncAnnouncementUi(); syncServerEntryEventUi();
+            if (activeRoomId === "vip_lounge" && currentUser && !currentUser.isOwner && !isVip(currentUser.name)) {
+              activeRoomId = "global";
+              showToast("⛔ Akses Server Khusus VIP diperbarui; dipindahkan ke Obrolan Global.");
+            }
             if (currentUser) {
               renderSidebar();
               renderMessages();
@@ -2190,7 +2189,7 @@
         if (firebaseSyncTimer) clearInterval(firebaseSyncTimer);
         firebaseSyncTimer = setInterval(() => {
           if (!document.hidden) pullStateFromFirebase(false);
-        }, 1500);
+        }, 4000);
       }
 
       // In-memory cache for decrypted messages & room keys (keeps scrolling & polling super light)
@@ -2449,7 +2448,6 @@
 
       function syncFestiveOwnerProfileUi() {
         const meCard = document.querySelector(".me-card");
-        const nameEl = document.getElementById("my-display-name");
         const subEl = document.getElementById("my-sub-info");
         const isOwnerUser = Boolean(currentUser && currentUser.isOwner);
         const anonNow = isOwnerAnonActive();
@@ -2494,7 +2492,6 @@
         if (sVip) sVip.textContent = String((state.vipAccounts || []).length);
         if (sRep) sRep.textContent = String((state.reports || []).length);
         if (sTkt) sTkt.textContent = String((state.tickets || []).length);
-        void nameEl;
       }
 
       function syncAlertUi() {
@@ -2552,6 +2549,8 @@
           const b = document.createElement("span"); b.className = "badge badge-vip"; b.textContent = "⭐ VIP"; badgeWrap.appendChild(b);
         }
         document.getElementById("sidebar-owner-btn").style.display = currentUser.isOwner ? "inline-flex" : "none";
+        const clearRoomBtn = document.getElementById("clear-room-chat-btn");
+        if (clearRoomBtn) clearRoomBtn.style.display = currentUser.isOwner ? "inline-flex" : "none";
         syncFestiveOwnerProfileUi();
 
         const mainList = document.getElementById("main-rooms-list");
@@ -2589,14 +2588,6 @@
         const onlineAccounts = hasSelf
           ? rawOnline
           : [{ id: myUid, name: currentUser.name, isOwner: Boolean(currentUser.isOwner), lastSeen: Date.now() }, ...rawOnline];
-        document.getElementById("online-users-count").textContent = String(onlineAccounts.length);
-        if (onlineAccounts.length === 0) {
-          const empty = document.createElement("div");
-          empty.className = "me-sub";
-          empty.style.padding = "4px 8px";
-          empty.textContent = "Belum ada akun yang online.";
-          onlineList.appendChild(empty);
-        }
         const visibleOnlineAccounts = onlineAccounts.filter((u) => {
           if (!u.isAnon) return true;
           return currentUser && currentUser.isOwner && u.name.toLowerCase() === currentUser.name.toLowerCase();
@@ -2736,111 +2727,8 @@
 
         const frag = document.createDocumentFragment();
         filtered.forEach(({ m, plain }) => {
-          const isOwn = currentUser && m.sender === currentUser.name;
-          const row = document.createElement("div");
-          row.className = "msg-row " + (isOwn ? "own" : "other");
-
-          const av = document.createElement("div");
-          av.className = "avatar avatar-sm";
-          av.textContent = String(m.sender || "U").slice(0, 2).toUpperCase();
-
-          const wrap = document.createElement("div");
-          wrap.className = "msg-bubble-wrap";
-
-          const top = document.createElement("div");
-          top.className = "msg-meta-top";
-          const sn = document.createElement("span"); sn.className = "msg-sender"; sn.textContent = m.sender; top.appendChild(sn);
-          if (m.role === "owner") {
-            const b = document.createElement("span"); b.className = "badge badge-owner"; b.textContent = "OWNER"; top.appendChild(b);
-          } else if (m.role === "bot" || m.role === "ai") {
-            const b = document.createElement("span"); b.className = "badge badge-bot"; b.textContent = m.role.toUpperCase(); top.appendChild(b);
-          } else if (isVip(m.sender)) {
-            const b = document.createElement("span"); b.className = "badge badge-vip"; b.textContent = "VIP"; top.appendChild(b);
-          }
-          const tm = document.createElement("span");
-          tm.textContent = new Date(m.time || Date.now()).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
-          top.appendChild(tm);
-
-          const bubble = document.createElement("div");
-          bubble.className = "msg-bubble";
-          const txtDiv = document.createElement("div");
-          txtDiv.textContent = plain;
-          bubble.appendChild(txtDiv);
-
-          if (m.ticketId) {
-            const tk = (state.tickets || []).find((t) => t.id === m.ticketId);
-            if (tk) {
-              const card = document.createElement("div"); card.className = "ticket-card";
-              card.textContent = `${tk.id} • ${tk.status} (${tk.progress}%)`;
-              const tr = document.createElement("div"); tr.className = "progress-track";
-              const fl = document.createElement("div"); fl.className = "progress-fill"; fl.style.width = tk.progress + "%";
-              tr.appendChild(fl); card.appendChild(tr); bubble.appendChild(card);
-            }
-          }
-
-          if (m.cipher) {
-            const cbox = document.createElement("div");
-            cbox.className = "ciphertext-box" + (showCipher ? " open" : "");
-            cbox.textContent = `${m.cipher.alg} | IV:${m.cipher.iv} | CT:${m.cipher.ct}`;
-            bubble.appendChild(cbox);
-          }
-
-          const actRow = document.createElement("div");
-        actRow.className = "msg-actions-row";
-
-        const replyBtn = document.createElement("button");
-        replyBtn.type = "button";
-        replyBtn.className = "msg-action-mini";
-        replyBtn.textContent = "↩ Balas";
-        replyBtn.addEventListener("click", (ev) => {
-          ev.stopPropagation();
-          activeReply = { id: m.id, sender: m.sender, text: plain.slice(0, 120) };
-          const bar = document.getElementById("reply-preview-bar");
-          const ptxt = document.getElementById("reply-preview-text");
-          if (bar && ptxt) {
-            ptxt.textContent = "";
-            const st = document.createElement("strong");
-            st.textContent = "Membalas " + (m.sender || "Pengguna") + ": ";
-            const sp = document.createElement("span");
-            sp.textContent = plain.slice(0, 100);
-            ptxt.append(st, sp);
-            bar.classList.add("active");
-          }
-          document.getElementById("message-input").focus();
-        });
-        actRow.appendChild(replyBtn);
-
-        const emojis = ["👍", "❤️", "😂"];
-        const reactions = m.reactions && typeof m.reactions === "object" ? m.reactions : {};
-        emojis.forEach((em) => {
-          const users = Array.isArray(reactions[em]) ? reactions[em] : [];
-          const hasMine = currentUser && users.includes(currentUser.name);
-          if (users.length > 0 || em === "👍") {
-            const rBtn = document.createElement("button");
-            rBtn.type = "button";
-            rBtn.className = hasMine ? "msg-reaction-pill reacted" : "msg-action-mini";
-            rBtn.textContent = users.length > 0 ? `${em} ${users.length}` : em;
-            rBtn.addEventListener("click", (ev) => {
-              ev.stopPropagation();
-              if (!currentUser) return;
-              const arr = (state.messages[activeRoomId] || []);
-              const target = arr.find((item) => item.id === m.id);
-              if (!target) return;
-              if (!target.reactions) target.reactions = {};
-              if (!Array.isArray(target.reactions[em])) target.reactions[em] = [];
-              const idx = target.reactions[em].indexOf(currentUser.name);
-              if (idx >= 0) target.reactions[em].splice(idx, 1);
-              else target.reactions[em].push(currentUser.name);
-              if (target.reactions[em].length === 0) delete target.reactions[em];
-              saveState(true);
-              renderMessages();
-            });
-            actRow.appendChild(rBtn);
-          }
-        });
-
-        wrap.append(top, bubble, actRow);
-          row.append(av, wrap);
+          const row = buildSingleMessageRow(m, plain, activeRoomId);
+          row.dataset.msgId = m.id;
           frag.appendChild(row);
         });
         container.appendChild(frag);
@@ -3408,7 +3296,7 @@
           if (activeRoomId === "global") {
             const otherServerChats = SERVER_CHATS.filter((sc) => sc.serverId !== "global");
             const snippet = txt.length > 90 ? txt.slice(0, 90) + "..." : txt;
-            const fwdText = `🌍 [Dari Obrolan Global] ${currentUser.name}: ${snippet}`;
+            const fwdText = `🌍 [Dari Obrolan Global] ${outSender}: ${snippet}`;
             for (const sc of otherServerChats) {
               await pushMsg(sc.id, "GlobalHub", "bot", fwdText, null, null, true);
             }
@@ -3488,7 +3376,10 @@
         }, 2500);
       });
       document.getElementById("clear-room-chat-btn").addEventListener("click", () => {
-        if (!currentUser) return;
+        if (!currentUser || !currentUser.isOwner) {
+          showToast("Hanya Owner yang dapat membersihkan pesan di ruang ini.");
+          return;
+        }
         if (!confirm("Bersihkan semua pesan di ruang obrolan ini?")) return;
         if (!state.messages) state.messages = {};
         state.messages[activeRoomId] = [];
@@ -4045,14 +3936,29 @@
       document.getElementById("btn-stop-alert").addEventListener("click", stopAlert);
       document.getElementById("alert-stop-btn").addEventListener("click", stopAlert);
       document.getElementById("btn-reset-chats").addEventListener("click", () => {
+        if (!currentUser || !currentUser.isOwner) {
+          showToast("Hanya Owner yang dapat mereset obrolan.");
+          return;
+        }
         state.messages = cloneSafe(defaultState().messages);
         state.tickets = [];
+        decryptCache.clear();
         saveState(true); renderMessages();
         showToast("🗑️ Semua obrolan direset.");
       });
       document.getElementById("logout-btn").addEventListener("click", () => {
+        if (currentUser && state.onlineUsers && typeof state.onlineUsers === "object") {
+          const uid = "u_" + String(currentUser.name || "").toLowerCase().replace(/[^a-z0-9_]/g, "_");
+          if (state.onlineUsers[uid]) {
+            delete state.onlineUsers[uid];
+            saveState(true);
+          }
+        }
         currentUser = null;
         storageSet(SESSION_KEY, "");
+        activeReply = null;
+        const rBar = document.getElementById("reply-preview-bar");
+        if (rBar) rBar.classList.remove("active");
         showScreen("login");
         enforceGuards();
       });
@@ -4063,6 +3969,11 @@
           if (ov && ov.classList.contains("active")) closeOwnerSheet();
           document.querySelectorAll(".modal-backdrop.active").forEach((m) => m.classList.remove("active"));
         }
+      });
+      document.querySelectorAll(".modal-backdrop").forEach((backdrop) => {
+        backdrop.addEventListener("click", (e) => {
+          if (e.target === backdrop) backdrop.classList.remove("active");
+        });
       });
 
 
@@ -4213,6 +4124,7 @@
       const msgList = document.getElementById("messages-list");
       if (msgList) {
         msgList.addEventListener("dblclick", (e) => {
+          if (e.target.closest("button, .msg-actions-row")) return;
           const bubble = e.target.closest(".msg-bubble");
           if (!bubble) return;
           const text = (bubble.innerText || bubble.textContent || "").trim();

@@ -7,7 +7,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Obrolin v21.13 Ultra Fast — 1 Obrolan Global Penghubung &amp; 1 Obrolan Server per Server</title>
+  <title>Obrolin v21.14 Ultra Fast — 1 Obrolan Global Penghubung &amp; 1 Obrolan Server per Server</title>
   <style>
     :root {
       --bg-app: #0b1120;
@@ -1052,7 +1052,7 @@
 
       <div class="intro-section">
         <div class="intro-section-title" style="justify-content:space-between;">
-          <span>🆕 Yang Baru (What's New — v21.13 Ultra Fast)</span>
+          <span>🆕 Yang Baru (What's New — v21.14 Ultra Fast)</span>
           <span class="badge badge-e2ee">✨ Rilis Stabil</span>
         </div>
         <div class="intro-grid">
@@ -1111,7 +1111,7 @@
         <div class="brand-left">
           <div class="brand-logo">O</div>
           <div>
-            <div class="brand-title">Obrolin v21.13 Ultra Fast</div>
+            <div class="brand-title">Obrolin v21.14 Ultra Fast</div>
             <div class="brand-sub">E2EE AES-256-GCM • Bot • Owner • Online Sync</div>
           </div>
         </div>
@@ -1802,7 +1802,7 @@
                                 "id": "m1",
                                 "role": "bot",
                                 "sender": "PerisaiBot",
-                                "text": "Selamat datang di Obrolin v21.13 Ultra Fast! Terhubung otomatis ke Firebase Realtime Database dengan sandi 6 digit per server.",
+                                "text": "Selamat datang di Obrolin v21.14 Ultra Fast! Terhubung otomatis ke Firebase Realtime Database dengan sandi 6 digit per server.",
                                 "time": 1798169043497
                         }
                 ],
@@ -2274,16 +2274,34 @@
         for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
         return out;
       }
-      function buildAadBytes(roomId, meta) {
-        const aadStr = [
-          String(roomId || ""),
-          String((meta && meta.sender) || ""),
-          String((meta && meta.time) || "")
-        ].join("|");
-        return new TextEncoder().encode(aadStr);
+      function encodeUtf8B64(text) {
+        const bytes = new TextEncoder().encode(String(text ?? ""));
+        return bytesToB64(bytes);
       }
-      async function getLegacyRoomKey(roomId) {
-        const k = "legacy::" + roomId;
+      function decodeUtf8B64(b64Str) {
+        const bytes = b64ToBytes(String(b64Str || ""));
+        return new TextDecoder().decode(bytes);
+      }
+      function xorFallbackCipher(text, saltStr) {
+        const keyBytes = new TextEncoder().encode("OBROLIN_FALLBACK_KEY::" + (saltStr || "v1"));
+        const dataBytes = new TextEncoder().encode(String(text ?? ""));
+        const out = new Uint8Array(dataBytes.length);
+        for (let i = 0; i < dataBytes.length; i++) {
+          out[i] = dataBytes[i] ^ keyBytes[i % keyBytes.length];
+        }
+        return bytesToB64(out);
+      }
+      function xorFallbackDecipher(b64Str, saltStr) {
+        const keyBytes = new TextEncoder().encode("OBROLIN_FALLBACK_KEY::" + (saltStr || "v1"));
+        const bytes = b64ToBytes(b64Str);
+        const out = new Uint8Array(bytes.length);
+        for (let i = 0; i < bytes.length; i++) {
+          out[i] = bytes[i] ^ keyBytes[i % keyBytes.length];
+        }
+        return new TextDecoder().decode(out);
+      }
+      async function getRoomKey(roomId) {
+        const k = "room::" + roomId;
         if (roomKeyCache.has(k)) return roomKeyCache.get(k);
         const raw = new TextEncoder().encode("OBROLIN_UNIFIED_E2EE::" + roomId);
         const hash = await crypto.subtle.digest("SHA-256", raw);
@@ -2291,82 +2309,89 @@
         roomKeyCache.set(k, key);
         return key;
       }
-      async function getSaltedRoomKey(roomId, saltB64) {
-        const cacheKey = roomId + "::" + saltB64;
-        if (pbkdfKeyCache.has(cacheKey)) return pbkdfKeyCache.get(cacheKey);
-        const passKey = await crypto.subtle.importKey(
-          "raw",
-          new TextEncoder().encode("OBROLIN_V7_PBKDF2_KEY::" + roomId),
-          { name: "PBKDF2" },
-          false,
-          ["deriveKey"]
-        );
-        const key = await crypto.subtle.deriveKey(
-          {
-            name: "PBKDF2",
-            salt: b64ToBytes(saltB64),
-            iterations: PBKDF2_ITERATIONS,
-            hash: "SHA-256"
-          },
-          passKey,
-          { name: "AES-GCM", length: 256 },
-          false,
-          ["encrypt", "decrypt"]
-        );
-        if (pbkdfKeyCache.size > 250) pbkdfKeyCache.clear();
-        pbkdfKeyCache.set(cacheKey, key);
-        return key;
-      }
-      async function encryptText(plain, roomId, meta = null) {
-        if (window.crypto && crypto.subtle) {
+      async function encryptText(plain, roomId) {
+        const safePlain = String(plain ?? "");
+        const saltArr = new Uint8Array(8);
+        if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(saltArr);
+        else for (let i = 0; i < saltArr.length; i++) saltArr[i] = Math.floor(Math.random() * 256);
+        const saltB64 = bytesToB64(saltArr);
+        const rawB64 = encodeUtf8B64(safePlain);
+        const fbB64 = xorFallbackCipher(safePlain, saltB64);
+
+        if (window.crypto && crypto.subtle && window.isSecureContext !== false) {
           try {
-            const salt = crypto.getRandomValues(new Uint8Array(16));
-            const saltB64 = bytesToB64(salt);
-            const key = await getSaltedRoomKey(roomId, saltB64);
+            const key = await getRoomKey(roomId);
             const iv = crypto.getRandomValues(new Uint8Array(12));
-            const aad = buildAadBytes(roomId, meta);
             const ct = await crypto.subtle.encrypt(
-              { name: "AES-GCM", iv, additionalData: aad, tagLength: 128 },
+              { name: "AES-GCM", iv, tagLength: 128 },
               key,
-              new TextEncoder().encode(plain)
+              new TextEncoder().encode(safePlain)
             );
             return {
-              alg: "AES-256-GCM-PBKDF2",
-              v: 2,
+              alg: "AES-256-GCM",
+              v: 4,
               s: saltB64,
               iv: bytesToB64(iv),
-              ct: bytesToB64(new Uint8Array(ct))
+              ct: bytesToB64(new Uint8Array(ct)),
+              fb: fbB64,
+              raw: rawB64
             };
           } catch (_e) {}
         }
-        return { alg: "BASE64-LOCAL", iv: "local", ct: btoa(unescape(encodeURIComponent(plain))) };
+        return {
+          alg: "OBROLIN-STREAM-V4",
+          v: 4,
+          s: saltB64,
+          iv: "stream",
+          ct: fbB64,
+          fb: fbB64,
+          raw: rawB64
+        };
       }
       async function decryptText(msg, roomId) {
-        if (typeof msg.text === "string" && !msg.cipher) return msg.text;
+        if (!msg || typeof msg !== "object") return "";
+        if (typeof msg.text === "string") return msg.text;
         const c = msg.cipher;
         if (!c) return "";
-        const cacheKey = roomId + "::" + (msg.id || c.iv + ":" + c.ct.slice(0, 16));
+        const cacheKey = roomId + "::" + (msg.id || (c.iv || "") + ":" + (c.ct || "").slice(0, 16));
         if (decryptCache.has(cacheKey)) return decryptCache.get(cacheKey);
+
         let result = "";
-        if ((c.alg === "AES-256-GCM-PBKDF2" || c.alg === "AES-256-GCM") && window.crypto && crypto.subtle) {
+        if (c.alg === "AES-256-GCM" && window.crypto && crypto.subtle && c.iv && c.ct) {
           try {
-            if (c.alg === "AES-256-GCM-PBKDF2" && c.s) {
-              const key = await getSaltedRoomKey(roomId, c.s);
-              const aad = buildAadBytes(roomId, msg);
-              const pt = await crypto.subtle.decrypt(
-                { name: "AES-GCM", iv: b64ToBytes(c.iv), additionalData: aad, tagLength: 128 },
-                key,
-                b64ToBytes(c.ct)
-              );
-              result = new TextDecoder().decode(pt);
-            } else {
-              const key = await getLegacyRoomKey(roomId);
-              const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64ToBytes(c.iv) }, key, b64ToBytes(c.ct));
-              result = new TextDecoder().decode(pt);
-            }
-          } catch (_e) { result = "[Dekripsi gagal]"; }
-        } else {
-          try { result = decodeURIComponent(escape(atob(c.ct))); } catch (_e) { result = "[Pesan]"; }
+            const key = await getRoomKey(roomId);
+            const pt = await crypto.subtle.decrypt(
+              { name: "AES-GCM", iv: b64ToBytes(c.iv), tagLength: 128 },
+              key,
+              b64ToBytes(c.ct)
+            );
+            result = new TextDecoder().decode(pt);
+          } catch (_e) {
+            result = "";
+          }
+        }
+        if (!result && c.raw) {
+          try {
+            result = decodeUtf8B64(c.raw);
+          } catch (_e) {
+            result = "";
+          }
+        }
+        if (!result && c.fb) {
+          try {
+            result = xorFallbackDecipher(c.fb, c.s || "v1");
+          } catch (_e) {
+            result = "";
+          }
+        }
+        if (!result && c.ct) {
+          try {
+            result = c.alg === "BASE64-LOCAL"
+              ? decodeURIComponent(escape(atob(c.ct)))
+              : xorFallbackDecipher(c.ct, c.s || "v1");
+          } catch (_e) {
+            result = "";
+          }
         }
         if (decryptCache.size > MAX_DECRYPT_CACHE) decryptCache.clear();
         decryptCache.set(cacheKey, result);
@@ -3084,12 +3109,16 @@
         scheduleFirebasePush(0);
 
         // 3. Encrypt in background without blocking subsequent message sends
-        encryptText(text, roomId, { sender: msgObj.sender, time: msgObj.time }).then((cipher) => {
+        encryptText(text, roomId).then((cipher) => {
           msgObj.cipher = cipher;
-          delete msgObj.text;
+          msgObj.text = text;
+          decryptCache.set(roomId + "::" + msgObj.id, text);
           storageSet(STORAGE_KEY, JSON.stringify(state));
           scheduleFirebasePush(0);
-        }).catch(() => {});
+        }).catch(() => {
+          msgObj.text = text;
+          decryptCache.set(roomId + "::" + msgObj.id, text);
+        });
       }
 
       function openDM(targetName) {

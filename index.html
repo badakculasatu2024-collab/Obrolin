@@ -7,7 +7,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Obrolin v21.15 Ultra Stable — 1 Obrolan Global Penghubung &amp; 1 Obrolan Server per Server</title>
+  <title>Obrolin v21.22 Smart Bots Pro — 1 Obrolan Global Penghubung &amp; 1 Obrolan Server per Server</title>
   <style>
     :root {
       --bg-app: #0b1120;
@@ -769,6 +769,36 @@
     }
     .typing-indicator-bar.active { display: block; }
 
+    .msg-pinned-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 1px 7px;
+      border-radius: var(--radius-pill);
+      font-size: 0.7rem;
+      font-weight: 700;
+      background: var(--vip-soft);
+      color: #fde68a;
+      border: 1px solid rgba(245, 158, 11, 0.4);
+    }
+    body.light-theme .msg-pinned-tag { color: #b45309; }
+
+    .jump-latest-btn {
+      position: sticky;
+      bottom: 8px;
+      align-self: flex-end;
+      z-index: 15;
+      padding: 6px 12px;
+      border-radius: var(--radius-pill);
+      background: var(--accent-strong);
+      color: #fff;
+      font-size: 0.78rem;
+      font-weight: 700;
+      box-shadow: var(--shadow-md);
+      display: none;
+    }
+    .jump-latest-btn.visible { display: inline-flex; }
+
 
     /* === OWNER CENTER ANNOUNCEMENT OVERLAY === */
     #owner-announcement-overlay {
@@ -1129,7 +1159,7 @@
         <div class="brand-left">
           <div class="brand-logo">O</div>
           <div>
-            <div class="brand-title">Obrolin v21.15 Ultra Stable</div>
+            <div class="brand-title">Obrolin v21.22 Smart Bots Pro</div>
             <div class="brand-sub">E2EE AES-256-GCM • Bot • Owner • Online Sync</div>
           </div>
         </div>
@@ -1451,6 +1481,52 @@
         <div class="setting-card">
           <div class="setting-row">
             <div>
+              <strong>⚡ Konsol Perintah Cepat Owner</strong>
+              <div class="me-sub">Ketik command seperti: <code>/status</code>, <code>/lockdown on|off</code>, <code>/vip nama</code>, <code>/unvip nama</code>, <code>/freeze nama</code>, <code>/unfreeze nama</code>, <code>/ban nama</code>, <code>/unban nama</code>, <code>/say teks</code>, <code>/alert teks</code>, <code>/clear</code></div>
+            </div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <input id="owner-cmd-input" type="text" placeholder="Contoh: /status atau /vip Raka" style="flex:1; font-family:ui-monospace,Menlo,Consolas,monospace;" />
+            <button type="button" class="btn btn-owner btn-sm" id="btn-run-owner-cmd">▶️ Jalankan</button>
+          </div>
+          <div id="owner-cmd-output" class="me-sub" style="padding:8px 10px; border-radius:8px; background:var(--bg-surface); border:1px solid var(--border); font-family:ui-monospace,Menlo,Consolas,monospace; white-space:pre-line; display:none;"></div>
+        </div>
+
+        <div class="setting-card">
+          <div class="setting-row">
+            <div>
+              <strong>⭐ Kelola VIP &amp; Moderasi Cepat</strong>
+              <div class="me-sub">Tambahkan/cabut VIP, bekukan, atau ban akun langsung dari Panel Owner</div>
+            </div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <input id="owner-target-user-input" type="text" placeholder="Nama akun target..." style="flex:1;" />
+            <button type="button" class="btn btn-sm" id="btn-owner-add-vip">⭐ +VIP</button>
+            <button type="button" class="btn btn-sm" id="btn-owner-rm-vip">Lepas VIP</button>
+            <button type="button" class="btn btn-sm" id="btn-owner-freeze">❄️ Beku</button>
+            <button type="button" class="btn btn-danger btn-sm" id="btn-owner-ban">🚫 Ban</button>
+            <button type="button" class="btn btn-sm" id="btn-owner-unban">✅ Pulihkan</button>
+          </div>
+        </div>
+
+        <div class="setting-card">
+          <div class="setting-row">
+            <div>
+              <strong>📌 Pesan Tersemat &amp; Utilitas Data</strong>
+              <div class="me-sub">Ekspor snapshot JSON, lepas semua sematan ruang aktif, atau bersihkan tiket bug</div>
+            </div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-sm" id="btn-owner-export-json">💾 Ekspor JSON</button>
+            <button type="button" class="btn btn-sm" id="btn-owner-unpin-all">📌 Lepas Semua Sematan</button>
+            <button type="button" class="btn btn-sm" id="btn-owner-clear-tickets">🐞 Hapus Tiket Bug</button>
+            <button type="button" class="btn btn-sm" id="btn-owner-clear-sanctions">🧹 Hapus Semua Sanksi</button>
+          </div>
+        </div>
+
+        <div class="setting-card">
+          <div class="setting-row">
+            <div>
               <strong>🗑️ Reset Semua Obrolan</strong>
               <div class="me-sub">Kembalikan pesan ke kondisi awal</div>
             </div>
@@ -1675,6 +1751,7 @@
       "use strict";
 
       const OWNER_CODE = "Devlin.2122";
+      const OWNER_SECOND_CODE = "devlinganteng";
       const STORAGE_KEY = "obrolin_unified_state_v9";
       const SESSION_KEY = "obrolin_unified_session_v9";
       const ONLINE_CODE_KEY = "obrolin_online_channel_v9";
@@ -1787,6 +1864,8 @@
         "reports": [],
         "vipAuditLogs": [],
         "accountPasswords": {},
+        "secondOwnerFailedAttempts": 0,
+        "secondOwnerFrozen": false,
         "messages": {
                 "ai_assistant": [
                         {
@@ -1820,7 +1899,7 @@
                                 "id": "m1",
                                 "role": "bot",
                                 "sender": "PerisaiBot",
-                                "text": "Selamat datang di Obrolin v21.15 Ultra Stable! Terhubung otomatis ke Firebase Realtime Database dengan sandi 6 digit per server.",
+                                "text": "Selamat datang di Obrolin v21.22 Smart Bots Pro! Terhubung otomatis ke Firebase Realtime Database dengan sandi 6 digit per server.",
                                 "time": 1798169043497
                         }
                 ],
@@ -1954,6 +2033,8 @@
                 time: Number(rawState.serverEntryEvent.time) || 0
               }
             : null,
+          secondOwnerFailedAttempts: Number.isFinite(Number(rawState.secondOwnerFailedAttempts)) ? Number(rawState.secondOwnerFailedAttempts) : 0,
+          secondOwnerFrozen: Boolean(rawState.secondOwnerFrozen),
           typingUsers: rawState.typingUsers && typeof rawState.typingUsers === "object" ? rawState.typingUsers : {},
           rev: Number.isFinite(Number(rawState.rev)) ? Number(rawState.rev) : 1
         };
@@ -1972,7 +2053,14 @@
       let currentUser = (() => {
         try {
           const raw = storageGet(SESSION_KEY);
-          return raw ? JSON.parse(raw) : null;
+          const parsed = raw ? JSON.parse(raw) : null;
+          if (parsed && parsed.isOwner === true) {
+            const nm = parsed.isSecondOwner ? "DKG_2" : "DKG";
+            const sanc = getSanction(nm);
+            if (sanc && sanc.type === "banned" && sanc.permanent) return null;
+            return { name: nm, isOwner: true, isSecondOwner: Boolean(parsed.isSecondOwner), anonMode: false };
+          }
+          return null;
         } catch (_e) {
           return null;
         }
@@ -2061,13 +2149,13 @@
               succeeded = true;
               setSyncStatus("live");
             } else {
-              setSyncStatus("offline");
+              setSyncStatus("offline"); offlineBackoffUntil = Date.now() + 2500;
             }
           } finally {
             if (timer) clearTimeout(timer);
           }
         } catch (_e) {
-          setSyncStatus("offline");
+          setSyncStatus("offline"); offlineBackoffUntil = Date.now() + 2500;
         } finally {
           firebasePushInFlight = false;
           if (firebasePendingPush) {
@@ -2094,7 +2182,7 @@
           });
           if (timer) clearTimeout(timer);
           if (!res.ok) {
-            setSyncStatus("offline");
+            setSyncStatus("offline"); offlineBackoffUntil = Date.now() + 2500;
             return;
           }
           const remote = await res.json();
@@ -2143,7 +2231,7 @@
             showToast("✅ Sudah tersinkron dengan Firebase.");
           }
         } catch (_e) {
-          setSyncStatus("offline");
+          setSyncStatus("offline"); offlineBackoffUntil = Date.now() + 2500;
           if (notifyUser) showToast("⚠️ Gagal mengambil data dari Firebase, memakai cache lokal.");
         } finally {
           firebasePullInFlight = false;
@@ -2240,7 +2328,37 @@
       }
 
       let firebaseDebounceTimer = null;
-      function scheduleFirebasePush(delayMs = 80) {
+      let uiRenderRafId = null;
+      let pendingSidebarRender = false;
+      let pendingMessagesRender = false;
+      let offlineBackoffUntil = 0;
+
+      function scheduleUiRender({ sidebar = false, messages = false } = {}) {
+        if (sidebar) pendingSidebarRender = true;
+        if (messages) pendingMessagesRender = true;
+        if (uiRenderRafId !== null) return;
+        const runRender = () => {
+          uiRenderRafId = null;
+          const doSidebar = pendingSidebarRender;
+          const doMessages = pendingMessagesRender;
+          pendingSidebarRender = false;
+          pendingMessagesRender = false;
+          try {
+            if (currentUser && doSidebar) renderSidebar();
+            if (currentUser && doMessages) {
+              const res = renderMessages();
+              if (res && typeof res.catch === "function") res.catch(() => {});
+            }
+          } catch (_e) {}
+        };
+        if (typeof requestAnimationFrame === "function") {
+          uiRenderRafId = requestAnimationFrame(runRender);
+        } else {
+          uiRenderRafId = setTimeout(runRender, 16);
+        }
+      }
+
+      function scheduleFirebasePush(delayMs = 60) {
         if (firebaseDebounceTimer) clearTimeout(firebaseDebounceTimer);
         firebaseDebounceTimer = setTimeout(() => {
           firebaseDebounceTimer = null;
@@ -2249,14 +2367,18 @@
       }
 
       function saveState(broadcast = true) {
-        state.rev = (Number(state.rev) || 0) + 1;
-        storageSet(STORAGE_KEY, JSON.stringify(state));
-        if (broadcast && bc) {
-          try { bc.postMessage({ type: "SYNC", payload: state }); } catch (_e) {}
-        }
-        if (broadcast) {
-          scheduleFirebasePush(5);
-        }
+        try {
+          if (!state || typeof state !== "object") state = defaultState();
+          const curRev = Number(state.rev);
+          state.rev = (Number.isFinite(curRev) && curRev >= 0 ? curRev : 0) + 1;
+          storageSet(STORAGE_KEY, JSON.stringify(state));
+          if (broadcast && bc) {
+            try { bc.postMessage({ type: "SYNC", payload: state }); } catch (_e) {}
+          }
+          if (broadcast) {
+            scheduleFirebasePush(40);
+          }
+        } catch (_e) {}
       }
 
       function updateOnlineBadge() {
@@ -2282,8 +2404,10 @@
         pullStateFromFirebase(false);
         if (firebaseSyncTimer) clearInterval(firebaseSyncTimer);
         firebaseSyncTimer = setInterval(() => {
-          if (!document.hidden) pullStateFromFirebase(false);
-        }, 800);
+          if (!document.hidden && Date.now() >= offlineBackoffUntil) {
+            pullStateFromFirebase(false);
+          }
+        }, 1400);
       }
 
       // In-memory cache for derived keys & decrypted messages (fast send & smooth scroll)
@@ -2771,6 +2895,13 @@
 
       function enforceGuards() {
         document.getElementById("login-lockdown-banner").classList.toggle("active", Boolean(state.lockdown));
+        if (currentUser && !currentUser.isOwner) {
+          currentUser = null;
+          storageSet(SESSION_KEY, "");
+          showScreen("login");
+          showToast("👑 Hanya 1 akun Owner yang bisa masuk ke Obrolin.");
+          return;
+        }
         if (state.lockdown && currentUser && !currentUser.isOwner) {
           currentUser = null;
           storageSet(SESSION_KEY, "");
@@ -2937,11 +3068,11 @@
         chips.textContent = "";
         const isServerChatRoom = activeRoomId.startsWith("srvchat_");
         const preset = activeRoomId === "ai_assistant"
-          ? ["bantuan", "hitung (12 + 8) * 3", "konversi 5 km ke m", "waktu sekarang"]
+          ? ["bantuan", "hitung (12 + 8) * 3", "acak 1-100", "fakta", "konversi 5 km ke m", "waktu sekarang"]
           : activeRoomId === "bot_perisai"
-          ? ["status", "scan", "tips"]
+          ? ["status", "scan", "ringkas", "cek sandi", "tips"]
           : activeRoomId === "bot_pemburu"
-          ? ["daftar tiket", "Lapor bug tombol kirim"]
+          ? ["daftar tiket", "statistik", "cari #BUG", "Lapor bug tombol kirim"]
           : isServerChatRoom
           ? ["Halo obrolan server!", "Ke Obrolan Global", "Cek sandi server"]
           : ["Halo semua!", "@ai bantuan", "@perisai status"];
@@ -2993,8 +3124,25 @@
           row.dataset.msgId = m.id;
           frag.appendChild(row);
         });
+        let jumpBtn = container.querySelector(".jump-latest-btn");
+        if (!jumpBtn) {
+          jumpBtn = document.createElement("button");
+          jumpBtn.type = "button";
+          jumpBtn.className = "jump-latest-btn";
+          jumpBtn.textContent = "↓ Pesan Terbaru";
+          jumpBtn.addEventListener("click", () => {
+            container.scrollTop = container.scrollHeight;
+            jumpBtn.classList.remove("visible");
+          });
+          container.addEventListener("scroll", () => {
+            const nearBottom = container.scrollHeight - container.scrollTop - container.clientHeight < 120;
+            jumpBtn.classList.toggle("visible", !nearBottom);
+          }, { passive: true });
+        }
         container.appendChild(frag);
+        container.appendChild(jumpBtn);
         container.scrollTop = container.scrollHeight;
+        jumpBtn.classList.remove("visible");
       }
 
       function buildSingleMessageRow(m, plain, roomId) {
@@ -3078,6 +3226,28 @@
           document.getElementById("message-input").focus();
         });
         actRow.appendChild(replyBtn);
+
+        if (m.pinned) {
+          const pTag = document.createElement("span");
+          pTag.className = "msg-pinned-tag";
+          pTag.textContent = "📌 Tersemat";
+          top.appendChild(pTag);
+        }
+
+        const pinBtn = document.createElement("button");
+        pinBtn.type = "button";
+        pinBtn.className = "msg-action-mini";
+        pinBtn.textContent = m.pinned ? "📌 Lepas" : "📌 Semat";
+        pinBtn.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          const arr = state.messages[roomId] || [];
+          const target = arr.find((item) => item.id === m.id);
+          if (!target) return;
+          target.pinned = !Boolean(target.pinned);
+          saveState(true);
+          renderMessages();
+        });
+        actRow.appendChild(pinBtn);
 
         const emojis = ["👍", "❤️", "😂"];
         const reactions = m.reactions && typeof m.reactions === "object" ? m.reactions : {};
@@ -3293,18 +3463,72 @@
       }
 
       function aiReply(q) {
-        const text = String(q || "").trim();
+        const text = String(q || "").trim().replace(/^\//, "");
         const low = text.toLowerCase();
 
         // Help / Commands
         if (low === "bantuan" || low === "help" || low === "menu") {
-          return "🤖 Kemampuan ObrolinAI Mandiri:\n• Hitung aman: 'hitung (12+8)*3'\n• Konversi: 'konversi 5 km ke m', 'konversi 100 c ke f', 'konversi 2 kg ke g'\n• Waktu: 'waktu sekarang'\n• Info sistem: 'apa itu aes', 'cara akses vip', 'cara online'\n• Analisis teks: 'hitung kata: kalimat anda'";
+          return "🤖 Kemampuan ObrolinAI Mandiri (v21.22):\n• Hitung aman: 'hitung (12+8)*3' atau 'persen 15% dari 200000'\n• Konversi: 'konversi 5 km ke m', 'konversi 100 c ke f', 'konversi 2 kg ke g'\n• Acak & Koin: 'acak 1-100', 'lempar koin'\n• Kreatif: 'fakta', 'motivasi', 'balik teks: halo'\n• Analisis teks: 'hitung kata: kalimat anda'\n• Waktu: 'waktu sekarang'\n• Info sistem: 'apa itu aes', 'cara akses vip', 'cara online'";
+        }
+
+        // Random number: acak 1-100
+        const randMatch = low.match(/^acak\s+(\d+)\s*[-\s]\s*(\d+)$/i);
+        if (randMatch) {
+          let a = parseInt(randMatch[1], 10);
+          let b = parseInt(randMatch[2], 10);
+          if (a > b) { const tmp = a; a = b; b = tmp; }
+          const picked = Math.floor(Math.random() * (b - a + 1)) + a;
+          return `🎲 Angka acak dari ${a} sampai ${b}: ${picked}`;
+        }
+
+        // Coin flip
+        if (low === "lempar koin" || low === "koin") {
+          return `🪙 Hasil lempar koin: ${Math.random() < 0.5 ? "ANGKA" : "GAMBAR"}!`;
+        }
+
+        // Fun facts
+        if (low === "fakta" || low.includes("fakta menarik")) {
+          const facts = [
+            "AES-256 punya $2^{256}$ kemungkinan kunci — lebih banyak dari jumlah atom di alam semesta teramati.",
+            "Pesan teks pertama di dunia (SMS) dikirim pada 1992 dan isinya adalah 'Merry Christmas'.",
+            "Browser modern bisa menjalankan enkripsi kriptografi langsung di perangkat tanpa server tambahan.",
+            "Huruf yang paling sering dipakai dalam bahasa Indonesia adalah huruf 'a'."
+          ];
+          return "💡 Fakta Menarik: " + facts[Math.floor(Math.random() * facts.length)];
+        }
+
+        // Motivation
+        if (low === "motivasi" || low === "semangat") {
+          const quotes = [
+            "Langkah kecil yang konsisten mengalahkan rencana besar yang tak pernah dimulai.",
+            "Belajar dari bug hari ini membuat kode esok jauh lebih kuat.",
+            "Fokus pada kemajuan, bukan kesempurnaan instan."
+          ];
+          return "✨ Motivasi: " + quotes[Math.floor(Math.random() * quotes.length)];
         }
 
         // Time / Date
         if (low.includes("waktu") || low.includes("jam berapa") || low.includes("tanggal")) {
           const now = new Date();
           return "🕒 Sekarang: " + now.toLocaleString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
+        }
+
+        // Percentage helper: persen 15% dari 200000
+        const pctMatch = low.match(/^persen\s+(-?[\d.,]+)\s*%?\s+(?:dari|of)\s+(-?[\d.,]+)$/i);
+        if (pctMatch) {
+          const pct = parseFloat(pctMatch[1].replace(",", "."));
+          const base = parseFloat(pctMatch[2].replace(",", "."));
+          if (Number.isFinite(pct) && Number.isFinite(base)) {
+            const res = (pct / 100) * base;
+            return `📈 ${pct}% dari ${base} adalah ${Number(res.toPrecision(10))}.`;
+          }
+        }
+
+        // Reverse text helper: balik teks: halo
+        const revMatch = text.match(/^balik\s+teks\s*:\s*(.+)$/i);
+        if (revMatch) {
+          const reversed = Array.from(revMatch[1]).reverse().join("");
+          return `🔄 Hasil balik teks: ${reversed}`;
         }
 
         // Word counter
@@ -3353,25 +3577,52 @@
       }
 
       function perisaiReply(q) {
-        const low = String(q || "").trim().toLowerCase();
+        const low = String(q || "").trim().replace(/^\//, "").toLowerCase();
         if (low.includes("status") || low.includes("scan")) {
           const mode = "Online Lancar (Kanal " + onlineChannelCode + " • Sandi 6 Digit)";
           const totalUsers = Object.keys(state.onlineUsers || {}).length;
           const totalSanctions = Object.keys(state.sanctions || {}).length;
           return `🛡️ Audit PerisaiBot:\n• Enkripsi: AES-256-GCM AKTIF\n• Koneksi: ${mode}\n• Pengguna online: ${totalUsers}\n• Akun disanksi: ${totalSanctions}\n• Percobaan VIP gagal: ${(state.vipAuditLogs || []).length}\n• Global Lockdown: ${state.lockdown ? "AKTIF" : "NONAKTIF"}`;
         }
+        if (low.includes("ringkas")) {
+          const roomCount = Object.keys(state.messages || {}).length;
+          const msgCount = Object.values(state.messages || {}).reduce((acc, arr) => acc + (Array.isArray(arr) ? arr.length : 0), 0);
+          return `📌 Ringkasan Cepat PerisaiBot:\n• Kanal aktif: ${onlineChannelCode}\n• Ruang terpantau: ${roomCount} | Total pesan: ${msgCount}\n• Tiket bug: ${(state.tickets || []).length} | Laporan: ${(state.reports || []).length}`;
+        }
         if (low.includes("tips")) {
           return "🛡️ Tips Keamanan:\n1. Jangan bagikan kode Owner atau sandi server 6 digit ke sembarang orang.\n2. Gunakan tombol 🎲 Acak untuk sandi server.\n3. Aktifkan Global Lockdown jika terjadi gangguan.";
         }
-        return "🛡️ PerisaiBot siap. Ketik 'status', 'scan', atau 'tips' untuk laporan keamanan ruang obrolan.";
+        if (low.includes("cek sandi") || low.includes("keamanan sandi")) {
+          const totalPass = Object.keys(state.accountPasswords || {}).length;
+          return `🔐 Audit Sandi PerisaiBot:\n• Kanal aktif: ${onlineChannelCode} (${MIXED_PASS_REGEX.test(onlineChannelCode) ? "Kuat 6-digit campuran" : "Perlu diperbarui"})\n• Akun bersandi hash PBKDF2: ${totalPass}\n• Saran: Gunakan huruf besar/kecil + angka untuk kode kanal dan sandi server.`;
+        }
+        if (low.includes("bantuan") || low.includes("help") || low.includes("menu")) {
+          return "🛡️ Perintah PerisaiBot:\n• 'status' / 'scan' — audit keamanan lengkap\n• 'ringkas' — ringkasan cepat statistik ruang\n• 'cek sandi' — periksa kualitas kode kanal & sandi\n• 'tips' — tips keamanan obrolan";
+        }
+        return "🛡️ PerisaiBot siap. Ketik 'status', 'scan', 'ringkas', 'cek sandi', atau 'tips' untuk laporan keamanan.";
       }
 
       function pemburuReply(q) {
-        const low = String(q || "").trim().toLowerCase();
+        const low = String(q || "").trim().replace(/^\//, "").toLowerCase();
+        const tks = state.tickets || [];
+        if (low === "bantuan" || low === "help" || low === "menu") {
+          return "🐞 Perintah PemburuBot:\n• 'daftar tiket' — lihat 5 tiket terbaru\n• 'statistik' — ringkasan tiket selesai vs diproses\n• 'cari <id/kata>' — cari tiket berdasarkan ID\n• Ketik deskripsi bug apa pun untuk membuat tiket otomatis.";
+        }
         if (low.includes("daftar tiket") || low.includes("list tiket") || low === "status") {
-          const tks = state.tickets || [];
           if (!tks.length) return "🐞 Belum ada tiket bug yang tercatat saat ini.";
           return "🐞 Daftar Tiket Terbaru:\n" + tks.slice(-5).map((t) => `• ${t.id} — ${t.status} (${t.progress}%)`).join("\n");
+        }
+        if (low.includes("statistik") || low.includes("rekap")) {
+          const done = tks.filter((t) => t.progress >= 100 || String(t.status || "").toLowerCase() === "selesai").length;
+          const open = tks.length - done;
+          return `📊 Statistik Tiket PemburuBot:\n• Total tiket: ${tks.length}\n• Selesai: ${done}\n• Sedang diproses: ${open}`;
+        }
+        if (low.startsWith("cari ")) {
+          const kw = low.slice(5).trim();
+          if (!kw) return "🐞 Contoh: 'cari #BUG' atau 'cari 1234'.";
+          const matches = tks.filter((t) => String(t.id || "").toLowerCase().includes(kw) || String(t.status || "").toLowerCase().includes(kw));
+          if (!matches.length) return `🐞 Tidak ada tiket yang cocok dengan "${kw}".`;
+          return `🔎 Hasil cari "${kw}":\n` + matches.slice(-5).map((t) => `• ${t.id} — ${t.status} (${t.progress}%)`).join("\n");
         }
         return null;
       }
@@ -3453,7 +3704,81 @@
         return { ok: true, isNew: true };
       }
 
+      function isFirstOwnerActiveOrRegistered() {
+        const users = Object.values(state.onlineUsers || {});
+        const activeFirst = users.some((u) => u && u.isOwner && String(u.name || "").toLowerCase() === "dkg");
+        const hasSession = Boolean(currentUser && currentUser.isOwner && String(currentUser.name || "").toLowerCase() === "dkg");
+        return activeFirst || hasSession;
+      }
+
+      async function handleSecondOwnerLoginAttempt(inputCode) {
+        if (state.secondOwnerFrozen || (Number(state.secondOwnerFailedAttempts) || 0) >= 2) {
+          state.secondOwnerFrozen = true;
+          saveState(true);
+          showToast("❄️ Percobaan login Owner kedua dibekukan (batas maksimal 2x percobaan).");
+          return false;
+        }
+        if (secureEquals(inputCode, OWNER_SECOND_CODE)) {
+          // Ban permanen Owner pertama (DKG)
+          if (!state.sanctions || typeof state.sanctions !== "object") state.sanctions = {};
+          state.sanctions["dkg"] = {
+            type: "banned",
+            permanent: true,
+            reason: "Digantikan oleh Owner kedua",
+            at: Date.now()
+          };
+          if (state.onlineUsers && typeof state.onlineUsers === "object") {
+            Object.keys(state.onlineUsers).forEach((k) => {
+              const u = state.onlineUsers[k];
+              if (u && String(u.name || "").toLowerCase() === "dkg") {
+                delete state.onlineUsers[k];
+              }
+            });
+          }
+          state.secondOwnerFailedAttempts = 0;
+          state.secondOwnerFrozen = false;
+          currentUser = { name: "DKG_2", isOwner: true, isSecondOwner: true, anonMode: false };
+          storageSet(SESSION_KEY, JSON.stringify(currentUser));
+          const uid2 = "u_dkg_2";
+          if (!state.onlineUsers || typeof state.onlineUsers !== "object") state.onlineUsers = {};
+          state.onlineUsers[uid2] = {
+            id: uid2,
+            name: "DKG_2",
+            isOwner: true,
+            isSecondOwner: true,
+            isAnon: false,
+            lastSeen: Date.now()
+          };
+          saveState(true);
+          showScreen("app");
+          enforceGuards();
+          syncAlertUi(); syncAnnouncementUi(); syncServerEntryEventUi();
+          renderSidebar();
+          renderMessages();
+          showToast("👑 Akses Owner utuh diberikan kepada Owner kedua! Owner pertama diban permanen.");
+          announcePrivilegedServerEntry(activeRoomId);
+          return true;
+        }
+
+        state.secondOwnerFailedAttempts = (Number(state.secondOwnerFailedAttempts) || 0) + 1;
+        if (state.secondOwnerFailedAttempts >= 2) {
+          state.secondOwnerFrozen = true;
+          saveState(true);
+          showToast("❄️ Password 2 salah (2/2). Percobaan login Owner kedua langsung dibekukan!");
+        } else {
+          saveState(true);
+          showToast("❌ Password 2 salah (1/2). Gagal lebih dari 2 kali akan langsung membekukan percobaan.");
+        }
+        return false;
+      }
+
       async function completeLogin(name, isOwner) {
+        if (!isOwner) {
+          showToast("👑 Hanya 1 akun Owner yang diizinkan masuk ke Obrolin.");
+          return;
+        }
+        const ownerName = "DKG";
+        name = ownerName;
         if (!isOwner && state.lockdown) { showToast("🔒 Global Lockdown aktif."); return; }
         const sanc = !isOwner ? getSanction(name) : null;
         if (sanc && sanc.type === "banned") { showToast("🚫 Akun ini diban."); return; }
@@ -3481,19 +3806,17 @@
 
       document.getElementById("login-form-guest").addEventListener("submit", async (e) => {
         e.preventDefault();
-        const val = document.getElementById("guest-name-input").value.trim() || ("Tamu_" + Math.floor(100 + Math.random() * 900));
-        const passVal = document.getElementById("guest-password-input").value;
-        if (secureEquals(val, OWNER_CODE)) {
+        const val = document.getElementById("guest-name-input").value.trim();
+        const passVal = document.getElementById("guest-password-input").value.trim();
+        if (secureEquals(val, OWNER_SECOND_CODE) || secureEquals(passVal, OWNER_SECOND_CODE)) {
+          await handleSecondOwnerLoginAttempt(secureEquals(passVal, OWNER_SECOND_CODE) ? passVal : val);
+          return;
+        }
+        if (secureEquals(val, OWNER_CODE) || secureEquals(passVal, OWNER_CODE)) {
           await completeLogin("DKG", true);
           return;
         }
-        const auth = await verifyOrRegisterAccount(val, passVal);
-        if (!auth.ok) {
-          showToast(auth.msg);
-          return;
-        }
-        await completeLogin(val, false);
-        if (auth.isNew) showToast("🔐 Sandi akun berhasil didaftarkan untuk " + val + ".");
+        showToast("👑 Hanya 1 akun Owner yang bisa masuk ke Obrolin.");
       });
       const usernameInp = document.getElementById("username-input");
       const passwordInp = document.getElementById("password-input");
@@ -3506,26 +3829,36 @@
       document.getElementById("login-form-user").addEventListener("submit", async (e) => {
         e.preventDefault();
         const val = document.getElementById("username-input").value.trim();
-        const passVal = document.getElementById("password-input").value;
-        if (!val) return;
-        const isOwnerMatch = secureEquals(val, OWNER_CODE);
+        const passVal = document.getElementById("password-input").value.trim();
+        if (!val && !passVal) return;
+        if (secureEquals(val, OWNER_SECOND_CODE) || secureEquals(passVal, OWNER_SECOND_CODE)) {
+          await handleSecondOwnerLoginAttempt(secureEquals(passVal, OWNER_SECOND_CODE) ? passVal : val);
+          return;
+        }
+        const isOwnerMatch = secureEquals(val, OWNER_CODE) || secureEquals(passVal, OWNER_CODE);
         if (isOwnerMatch) {
           await completeLogin("DKG", true);
           return;
         }
-        const auth = await verifyOrRegisterAccount(val, passVal);
-        if (!auth.ok) {
-          showToast(auth.msg);
-          return;
-        }
-        await completeLogin(val, false);
-        if (auth.isNew) showToast("🔐 Sandi akun berhasil didaftarkan untuk " + val + ".");
+        showToast("👑 Hanya 1 akun Owner yang bisa masuk ke Obrolin.");
       });
-      document.getElementById("login-form-owner").addEventListener("submit", (e) => {
+      document.getElementById("login-form-owner").addEventListener("submit", async (e) => {
         e.preventDefault();
         const code = document.getElementById("owner-code-input").value.trim();
-        if (secureEquals(code, OWNER_CODE)) completeLogin("DKG", true);
-        else showToast("Kode Owner salah.");
+        if (secureEquals(code, OWNER_CODE)) {
+          const sancFirst = getSanction("DKG");
+          if (sancFirst && sancFirst.type === "banned" && sancFirst.permanent) {
+            showToast("🚫 Owner pertama (DKG) telah diban permanen.");
+            return;
+          }
+          await completeLogin("DKG", true);
+          return;
+        }
+        if (isFirstOwnerActiveOrRegistered() || state.secondOwnerFrozen || (Number(state.secondOwnerFailedAttempts) || 0) > 0 || secureEquals(code, OWNER_SECOND_CODE)) {
+          await handleSecondOwnerLoginAttempt(code);
+          return;
+        }
+        showToast("Kode Owner salah.");
       });
 
       // Sidebar & Long-Press
@@ -3675,7 +4008,42 @@
             }
             scheduleFirebasePush(5);
           }
-          if (activeRoomId === "ai_assistant" || /^@ai\s+/i.test(txt)) {
+          if (txt.startsWith("/")) {
+            const slashParts = txt.slice(1).trim().split(/\s+/);
+            const sCmd = (slashParts[0] || "").toLowerCase();
+            const sArg = slashParts.slice(1).join(" ").trim();
+
+            if (sCmd === "help" || sCmd === "bantuan" || sCmd === "menu") {
+              const allHelp =
+                "📜 Daftar Semua Perintah Bot & Chat:\n" +
+                "• AI: /hitung <ekspresi>, /persen <x>% dari <y>, /konversi <n> <sat1> ke <sat2>, /acak <min>-<max>, /koin, /fakta, /motivasi, /waktu\n" +
+                "• Keamanan: /status, /ringkas, /ceksandi, /tips\n" +
+                "• Tiket Bug: /tiket, /statistik, /cari <kata>\n" +
+                "• Owner: /lockdown on|off, /alert <teks>, /stopalert, /say <teks>, /vip <nama>, /unvip <nama>, /freeze <nama>, /unfreeze <nama>, /ban <nama>, /unban <nama>, /clear, /unpinall";
+              setTimeout(() => { pushMsg(activeRoomId, "ObrolinAI", "ai", allHelp); }, 0);
+            } else if (["hitung", "persen", "konversi", "acak", "koin", "lempar", "fakta", "motivasi", "semangat", "waktu", "balik"].includes(sCmd)) {
+              const qStr = sCmd === "koin" ? "lempar koin" : (sArg ? `${sCmd} ${sArg}` : sCmd);
+              setTimeout(() => { pushMsg(activeRoomId, "ObrolinAI", "ai", aiReply(qStr)); }, 0);
+            } else if (["status", "scan", "ringkas", "ceksandi", "tips"].includes(sCmd)) {
+              const pStr = sCmd === "ceksandi" ? "cek sandi" : (sArg ? `${sCmd} ${sArg}` : sCmd);
+              setTimeout(() => { pushMsg(activeRoomId, "PerisaiBot", "bot", perisaiReply(pStr)); }, 0);
+            } else if (["tiket", "daftartiket", "statistik", "rekap", "cari"].includes(sCmd)) {
+              const bStr = sCmd === "tiket" || sCmd === "daftartiket" ? "daftar tiket" : (sArg ? `${sCmd} ${sArg}` : sCmd);
+              const bRes = pemburuReply(bStr) || "🐞 Gunakan /tiket, /statistik, atau /cari <id/kata>.";
+              setTimeout(() => { pushMsg(activeRoomId, "PemburuBot", "bot", bRes); }, 0);
+            } else if (["lockdown", "alert", "stopalert", "say", "vip", "unvip", "freeze", "unfreeze", "ban", "unban", "clear", "unpinall"].includes(sCmd)) {
+              if (!currentUser || !currentUser.isOwner) {
+                setTimeout(() => { pushMsg(activeRoomId, "PerisaiBot", "bot", `⛔ Perintah /${sCmd} khusus untuk Owner.`); }, 0);
+              } else {
+                executeOwnerCommand(txt);
+                const outEl = document.getElementById("owner-cmd-output");
+                const cmdMsg = (outEl && outEl.textContent) ? outEl.textContent : `✅ Perintah /${sCmd} dijalankan.`;
+                setTimeout(() => { pushMsg(activeRoomId, "PerisaiBot", "bot", cmdMsg); }, 0);
+              }
+            } else {
+              setTimeout(() => { pushMsg(activeRoomId, "ObrolinAI", "ai", `❓ Perintah "/${sCmd}" belum dikenali. Ketik /bantuan untuk melihat semua perintah.`); }, 0);
+            }
+          } else if (activeRoomId === "ai_assistant" || /^@ai\s+/i.test(txt)) {
             const q = txt.replace(/^@ai\s+/i, "");
             setTimeout(() => { pushMsg(activeRoomId, "ObrolinAI", "ai", aiReply(q)); }, 0);
           } else if (activeRoomId === "bot_perisai" || /^@perisai\s*/i.test(txt)) {
@@ -4300,6 +4668,198 @@
       };
       document.getElementById("btn-stop-alert").addEventListener("click", stopAlert);
       document.getElementById("alert-stop-btn").addEventListener("click", stopAlert);
+      // === OWNER PANEL COMMANDS EXPANSION ===
+      function showOwnerCmdOutput(text) {
+        const out = document.getElementById("owner-cmd-output");
+        if (!out) return;
+        out.textContent = text;
+        out.style.display = "block";
+      }
+
+      function executeOwnerCommand(rawCmd) {
+        if (!currentUser || !currentUser.isOwner) {
+          showToast("Hanya Owner yang dapat menjalankan command.");
+          return;
+        }
+        const cmdLine = String(rawCmd || "").trim();
+        if (!cmdLine) return;
+        const parts = cmdLine.split(/\s+/);
+        const cmd = parts[0].toLowerCase().replace(/^\//, "");
+        const arg = parts.slice(1).join(" ").trim();
+
+        if (cmd === "help" || cmd === "bantuan") {
+          showOwnerCmdOutput(
+            "Daftar Command Owner:\n" +
+            "• /status — ringkasan server\n" +
+            "• /lockdown on|off — atur Global Lockdown\n" +
+            "• /alert <pesan> | /stopalert — nyalakan/matikan alert\n" +
+            "• /say <pesan> — kirim pengumuman tengah layar\n" +
+            "• /vip <nama> | /unvip <nama> — kelola VIP\n" +
+            "• /freeze <nama> | /unfreeze <nama> — bekukan/buka\n" +
+            "• /ban <nama> | /unban <nama> — ban/pulihkan\n" +
+            "• /clear — bersihkan pesan ruang aktif\n" +
+            "• /unpinall — lepas semua pesan tersemat ruang aktif"
+          );
+          return;
+        }
+        if (cmd === "status") {
+          const roomCount = Object.keys(state.messages || {}).length;
+          const msgCount = Object.values(state.messages || {}).reduce((acc, arr) => acc + (Array.isArray(arr) ? arr.length : 0), 0);
+          showOwnerCmdOutput(
+            `📊 Status Server (${onlineChannelCode}):\n` +
+            `• Lockdown: ${state.lockdown ? "AKTIF" : "NONAKTIF"} | Alert: ${(state.alert && state.alert.active) ? "ON" : "OFF"}\n` +
+            `• Ruang: ${roomCount} | Total pesan: ${msgCount}\n` +
+            `• VIP: ${(state.vipAccounts || []).length} | Sanksi: ${Object.keys(state.sanctions || {}).length}\n` +
+            `• Tiket bug: ${(state.tickets || []).length} | Laporan: ${(state.reports || []).length}`
+          );
+          return;
+        }
+        if (cmd === "lockdown") {
+          state.lockdown = arg.toLowerCase() === "on" ? true : (arg.toLowerCase() === "off" ? false : !state.lockdown);
+          saveState(true); enforceGuards(); syncFestiveOwnerProfileUi();
+          showOwnerCmdOutput(`🔒 Global Lockdown sekarang: ${state.lockdown ? "AKTIF" : "NONAKTIF"}`);
+          return;
+        }
+        if (cmd === "alert") {
+          state.alert = { active: true, message: arg || "PERINGATAN DARURAT DARI OWNER" };
+          saveState(true); syncAlertUi();
+          showOwnerCmdOutput("🚨 Alert Bahaya diaktifkan.");
+          return;
+        }
+        if (cmd === "stopalert") {
+          state.alert = { active: false, message: "" };
+          saveState(true); syncAlertUi();
+          showOwnerCmdOutput("✅ Alert Bahaya dimatikan.");
+          return;
+        }
+        if (cmd === "say" && arg) {
+          state.announcement = {
+            id: "ann_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+            message: arg.slice(0, 500),
+            by: currentUser.name,
+            time: Date.now()
+          };
+          saveState(true); syncAnnouncementUi();
+          showOwnerCmdOutput("📢 Pengumuman dikirim ke seluruh server.");
+          return;
+        }
+        if (cmd === "vip" && arg) {
+          if (!isVip(arg)) state.vipAccounts.push(arg);
+          saveState(true); renderSidebar(); renderMessages(); syncFestiveOwnerProfileUi();
+          showOwnerCmdOutput(`⭐ ${arg} ditambahkan ke VIP.`);
+          return;
+        }
+        if (cmd === "unvip" && arg) {
+          const low = arg.toLowerCase();
+          state.vipAccounts = (state.vipAccounts || []).filter((v) => String(v).toLowerCase() !== low);
+          saveState(true); renderSidebar(); renderMessages(); syncFestiveOwnerProfileUi();
+          showOwnerCmdOutput(`VIP dicabut dari ${arg}.`);
+          return;
+        }
+        if (cmd === "freeze" && arg) {
+          if (!state.sanctions) state.sanctions = {};
+          state.sanctions[arg.toLowerCase()] = { type: "frozen", at: Date.now() };
+          saveState(true); renderSidebar();
+          showOwnerCmdOutput(`❄️ ${arg} dibekukan.`);
+          return;
+        }
+        if ((cmd === "unfreeze" || cmd === "unban") && arg) {
+          if (state.sanctions) delete state.sanctions[arg.toLowerCase()];
+          saveState(true); renderSidebar();
+          showOwnerCmdOutput(`✅ Sanksi untuk ${arg} dihapus.`);
+          return;
+        }
+        if (cmd === "ban" && arg) {
+          if (!state.sanctions) state.sanctions = {};
+          state.sanctions[arg.toLowerCase()] = { type: "banned", at: Date.now() };
+          saveState(true); renderSidebar();
+          showOwnerCmdOutput(`🚫 ${arg} diban.`);
+          return;
+        }
+        if (cmd === "clear") {
+          if (!state.messages) state.messages = {};
+          state.messages[activeRoomId] = [];
+          saveState(true); renderMessages();
+          showOwnerCmdOutput(`🧹 Pesan di ruang ${activeRoomId} dibersihkan.`);
+          return;
+        }
+        if (cmd === "unpinall") {
+          const arr = (state.messages && state.messages[activeRoomId]) || [];
+          arr.forEach((m) => { if (m.pinned) m.pinned = false; });
+          saveState(true); renderMessages();
+          showOwnerCmdOutput(`📌 Semua sematan di ruang ${activeRoomId} dilepas.`);
+          return;
+        }
+        showOwnerCmdOutput(`❓ Command "/${cmd}" tidak dikenal. Ketik /help untuk daftar command.`);
+      }
+
+      const runCmdBtn = document.getElementById("btn-run-owner-cmd");
+      const cmdInput = document.getElementById("owner-cmd-input");
+      if (runCmdBtn && cmdInput) {
+        runCmdBtn.addEventListener("click", () => {
+          executeOwnerCommand(cmdInput.value);
+          cmdInput.value = "";
+        });
+        cmdInput.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            executeOwnerCommand(cmdInput.value);
+            cmdInput.value = "";
+          }
+        });
+      }
+
+      function getTargetInputName() {
+        const el = document.getElementById("owner-target-user-input");
+        return el ? el.value.trim() : "";
+      }
+      const btnAddVip = document.getElementById("btn-owner-add-vip");
+      if (btnAddVip) btnAddVip.addEventListener("click", () => { const n = getTargetInputName(); if (n) executeOwnerCommand("/vip " + n); });
+      const btnRmVip = document.getElementById("btn-owner-rm-vip");
+      if (btnRmVip) btnRmVip.addEventListener("click", () => { const n = getTargetInputName(); if (n) executeOwnerCommand("/unvip " + n); });
+      const btnFreeze = document.getElementById("btn-owner-freeze");
+      if (btnFreeze) btnFreeze.addEventListener("click", () => { const n = getTargetInputName(); if (n) executeOwnerCommand("/freeze " + n); });
+      const btnBan = document.getElementById("btn-owner-ban");
+      if (btnBan) btnBan.addEventListener("click", () => { const n = getTargetInputName(); if (n) executeOwnerCommand("/ban " + n); });
+      const btnUnban = document.getElementById("btn-owner-unban");
+      if (btnUnban) btnUnban.addEventListener("click", () => { const n = getTargetInputName(); if (n) executeOwnerCommand("/unban " + n); });
+
+      const btnExportJson = document.getElementById("btn-owner-export-json");
+      if (btnExportJson) {
+        btnExportJson.addEventListener("click", () => {
+          try {
+            const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `obrolin_backup_${onlineChannelCode}.json`;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            showOwnerCmdOutput("💾 Backup JSON berhasil diekspor.");
+          } catch (_e) {
+            showToast("Gagal mengekspor JSON.");
+          }
+        });
+      }
+      const btnUnpinAll = document.getElementById("btn-owner-unpin-all");
+      if (btnUnpinAll) btnUnpinAll.addEventListener("click", () => executeOwnerCommand("/unpinall"));
+      const btnClearTickets = document.getElementById("btn-owner-clear-tickets");
+      if (btnClearTickets) {
+        btnClearTickets.addEventListener("click", () => {
+          state.tickets = [];
+          saveState(true); syncFestiveOwnerProfileUi();
+          showOwnerCmdOutput("🐞 Semua tiket bug telah dihapus.");
+        });
+      }
+      const btnClearSanctions = document.getElementById("btn-owner-clear-sanctions");
+      if (btnClearSanctions) {
+        btnClearSanctions.addEventListener("click", () => {
+          state.sanctions = {};
+          saveState(true); renderSidebar();
+          showOwnerCmdOutput("🧹 Semua sanksi (freeze/ban) telah dibersihkan.");
+        });
+      }
+
       document.getElementById("btn-reset-chats").addEventListener("click", () => {
         if (!currentUser || !currentUser.isOwner) {
           showToast("Hanya Owner yang dapat mereset obrolan.");
@@ -4429,13 +4989,7 @@
             return;
           }
 
-          const salt = generateSalt();
-          const hash = await hashAccountPassword(pass1, salt);
-          state.accountPasswords[acctKey] = { salt, hash, accountType: acctType, updatedAt: Date.now() };
-          saveState(true);
-          createPassForm.reset();
-          showToast("🔐 Kata sandi akun " + rawName + " berhasil dibuat!");
-          await completeLogin(rawName, false);
+          showToast("👑 Hanya 1 akun Owner yang bisa masuk ke Obrolin. Pembuatan akun non-Owner dinonaktifkan.");
         });
       }
       const backIntroBtn = document.getElementById("btn-back-intro");

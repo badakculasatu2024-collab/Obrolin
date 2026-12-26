@@ -7,7 +7,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Obrolin v21.9 Autonomous — 1 Obrolan Global Penghubung &amp; 1 Obrolan Server per Server</title>
+  <title>Obrolin v21.11 Autonomous — 1 Obrolan Global Penghubung &amp; 1 Obrolan Server per Server</title>
   <style>
     :root {
       --bg-app: #0b1120;
@@ -1052,7 +1052,7 @@
 
       <div class="intro-section">
         <div class="intro-section-title" style="justify-content:space-between;">
-          <span>🆕 Yang Baru (What's New — v21.9 Autonomous)</span>
+          <span>🆕 Yang Baru (What's New — v21.11 Autonomous)</span>
           <span class="badge badge-e2ee">✨ Rilis Stabil</span>
         </div>
         <div class="intro-grid">
@@ -1111,7 +1111,7 @@
         <div class="brand-left">
           <div class="brand-logo">O</div>
           <div>
-            <div class="brand-title">Obrolin v21.9 Autonomous</div>
+            <div class="brand-title">Obrolin v21.11 Autonomous</div>
             <div class="brand-sub">E2EE AES-256-GCM • Bot • Owner • Online Sync</div>
           </div>
         </div>
@@ -1802,7 +1802,7 @@
                                 "id": "m1",
                                 "role": "bot",
                                 "sender": "PerisaiBot",
-                                "text": "Selamat datang di Obrolin v21.9 Autonomous! Terhubung otomatis ke Firebase Realtime Database dengan sandi 6 digit per server.",
+                                "text": "Selamat datang di Obrolin v21.11 Autonomous! Terhubung otomatis ke Firebase Realtime Database dengan sandi 6 digit per server.",
                                 "time": 1798169043497
                         }
                 ],
@@ -2022,7 +2022,7 @@
         let succeeded = false;
         try {
           const payload = {
-            ...normalizeIncomingState(state),
+            ...state,
             updatedAt: now,
             channel: onlineChannelCode
           };
@@ -2064,7 +2064,7 @@
       }
 
       async function pullStateFromFirebase(notifyUser = false) {
-        if (typeof fetch !== "function" || firebasePullInFlight) return;
+        if (typeof fetch !== "function" || firebasePullInFlight || firebasePushInFlight || firebasePendingPush) return;
         firebasePullInFlight = true;
         try {
           const ctrl = typeof AbortController === "function" ? new AbortController() : null;
@@ -2086,6 +2086,10 @@
           const normalized = normalizeIncomingState(remote);
           const localRev = Number(state.rev) || 0;
           const remoteRev = Number(normalized.rev) || 0;
+          if (remoteRev <= localRev) {
+            if (notifyUser) showToast("✅ Sudah tersinkron dengan Firebase.");
+            return;
+          }
           if (remoteRev > localRev) {
             state = normalized;
             if (currentUser && currentUser.isOwner && currentUser.anonMode && state.onlineUsers) {
@@ -4444,6 +4448,20 @@
         } catch (_e) {}
       }, 15000);
 
+      window.addEventListener("pagehide", () => {
+        try {
+          storageSet(STORAGE_KEY, JSON.stringify(state));
+          if (typeof fetch === "function") {
+            fetch(getFirebaseRoomUrl(onlineChannelCode), {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ ...state, updatedAt: Date.now(), channel: onlineChannelCode }),
+              keepalive: true
+            }).catch(() => {});
+          }
+        } catch (_e) {}
+      });
+
       // Boot
       renderIntroPeople();
       startCloudPolling();
@@ -4505,7 +4523,7 @@
 
       // 3. Autosave draf ketikan agar tidak hilang saat refresh tidak sengaja
       const inputEl = document.getElementById("message-input");
-      const draftKey = "obrolin_v18_draft";
+      const draftKey = "obrolin_v21_draft";
       if (inputEl) {
         try {
           const saved = sessionStorage.getItem(draftKey);

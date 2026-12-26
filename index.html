@@ -7,7 +7,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Obrolin v21 Stable — 1 Obrolan Global Penghubung &amp; 1 Obrolan Server per Server</title>
+  <title>Obrolin v21.9 Autonomous — 1 Obrolan Global Penghubung &amp; 1 Obrolan Server per Server</title>
   <style>
     :root {
       --bg-app: #0b1120;
@@ -1052,14 +1052,10 @@
 
       <div class="intro-section">
         <div class="intro-section-title" style="justify-content:space-between;">
-          <span>🆕 Yang Baru (What's New — v21 Stable)</span>
+          <span>🆕 Yang Baru (What's New — v21.9 Autonomous)</span>
           <span class="badge badge-e2ee">✨ Rilis Stabil</span>
         </div>
         <div class="intro-grid">
-          <div class="intro-feature">
-            <strong>🛡️ Privasi Mode Anonim Lebih Ketat</strong>
-            <span>Saat Owner mengaktifkan mode anonim, penerusan pesan dari Obrolan Global ke Obrolan Server tidak lagi menampilkan nama asli.</span>
-          </div>
           <div class="intro-feature">
             <strong>🔄 Sinkronisasi VIP &amp; Logout Bersih</strong>
             <span>Status online dan pratinjau balasan otomatis dibersihkan saat keluar. Akses VIP juga langsung diperbarui otomatis jika status berubah.</span>
@@ -1115,7 +1111,7 @@
         <div class="brand-left">
           <div class="brand-logo">O</div>
           <div>
-            <div class="brand-title">Obrolin v21 Stable</div>
+            <div class="brand-title">Obrolin v21.9 Autonomous</div>
             <div class="brand-sub">E2EE AES-256-GCM • Bot • Owner • Online Sync</div>
           </div>
         </div>
@@ -1127,7 +1123,10 @@
         <div style="margin-top:4px;">Hanya akun Owner yang dapat masuk saat ini.</div>
       </div>
 
-      <button type="button" id="btn-back-intro" class="btn btn-sm" style="align-self:flex-start;">← Lihat Info, Cara Pakai &amp; List Owner/VIP</button>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; justify-content:space-between;">
+        <button type="button" id="btn-back-intro" class="btn btn-sm">← Info &amp; Panduan</button>
+        <button type="button" id="btn-open-create-password" class="btn btn-sm btn-primary">🔐 Buat Kata Sandi Akun</button>
+      </div>
       <div style="font-size:0.8rem; color:var(--text-muted); background:var(--bg-surface-2); border:1px solid var(--border); border-radius:var(--radius-sm); padding:9px 12px; line-height:1.45;">
         💡 Belum sempat baca panduan? Klik tombol di atas untuk melihat <strong>Fasilitas</strong>, <strong>What's New v21</strong>, cara pakai, dan daftar <strong>Owner/VIP</strong>.
       </div>
@@ -1141,6 +1140,10 @@
         <div class="form-group">
           <label class="form-label" for="guest-name-input">Nama Panggilan Tamu</label>
           <input id="guest-name-input" type="text" placeholder="Contoh: RakaCeria" maxlength="28" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="guest-password-input">Sandi Akun (Min. 4 Karakter)</label>
+          <input id="guest-password-input" type="password" placeholder="Buat atau masukkan sandi akun" minlength="4" maxlength="64" required />
         </div>
         <button type="submit" class="btn btn-primary">Masuk Sebagai Tamu</button>
       </form>
@@ -1163,6 +1166,54 @@
           <input id="owner-code-input" type="password" placeholder="Masukkan kode akses Owner" required />
         </div>
         <button type="submit" class="btn btn-owner">👑 Masuk Sebagai Owner</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- CREATE ACCOUNT PASSWORD SCREEN (EXCLUDES OWNER) -->
+  <section id="create-password-screen" class="screen-overlay" aria-label="Buat Kata Sandi Akun">
+    <div class="auth-card">
+      <div class="brand-row">
+        <div class="brand-left">
+          <div class="brand-logo">🔐</div>
+          <div>
+            <div class="brand-title">Buat Kata Sandi Akun</div>
+            <div class="brand-sub">Khusus akun Username &amp; Tamu • Owner pakai sandi di Username</div>
+          </div>
+        </div>
+        <span class="badge badge-e2ee">🔒 Aman</span>
+      </div>
+
+      <div style="font-size:0.82rem; color:var(--text-muted); background:var(--bg-surface-2); border:1px solid var(--border); border-radius:var(--radius-sm); padding:10px 12px; line-height:1.45;">
+        ℹ️ Halaman ini untuk membuat kata sandi akun baru (<strong>Username</strong> atau <strong>Tamu</strong>). Akun <strong>Owner</strong> tidak perlu membuat sandi di sini karena sudah menggunakan kata sandi Owner yang diketik di kolom username/owner.
+      </div>
+
+      <form id="create-password-form" class="list-stack">
+        <div class="form-group">
+          <label class="form-label" for="create-pass-type">Jenis Akun</label>
+          <select id="create-pass-type">
+            <option value="user">Akun Username</option>
+            <option value="guest">Akun Tamu</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="create-pass-account-input">Nama Akun / Username</label>
+          <input id="create-pass-account-input" type="text" maxlength="32" placeholder="Masukkan nama akun / username" required />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="create-pass-new-input">Kata Sandi Baru (Min. 4 Karakter)</label>
+          <input id="create-pass-new-input" type="password" minlength="4" maxlength="64" placeholder="Buat kata sandi baru" required />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="create-pass-confirm-input">Konfirmasi Kata Sandi</label>
+          <input id="create-pass-confirm-input" type="password" minlength="4" maxlength="64" placeholder="Ketik ulang kata sandi baru" required />
+        </div>
+
+        <button type="submit" class="btn btn-primary">✅ Simpan Kata Sandi &amp; Masuk</button>
+        <button type="button" id="btn-back-to-login-from-create" class="btn">← Kembali ke Halaman Login</button>
       </form>
     </div>
   </section>
@@ -1320,15 +1371,6 @@
           </div>
         </div>
 
-        <div class="setting-card" id="owner-stealth-card" style="display:none;">
-          <div class="setting-row">
-            <div>
-              <strong>🔒 Kontrol Visibilitas</strong>
-              <div class="me-sub">Atur status tampilan profil di daftar pengguna</div>
-            </div>
-            <button type="button" class="btn btn-owner btn-sm" id="btn-toggle-owner-anon">Aktifkan / Nonaktifkan</button>
-          </div>
-        </div>
         <div class="setting-card">
           <div class="setting-row">
             <div>
@@ -1441,6 +1483,22 @@
           <textarea id="custom-json-import-input" rows="3" placeholder='Tempel JSON di sini (opsional), lalu klik Terapkan JSON...'></textarea>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button type="button" class="btn btn-primary btn-sm" id="btn-apply-custom-json">Terapkan JSON</button>
+          </div>
+        </div>
+
+        <div class="setting-card">
+          <div class="setting-row">
+            <div>
+              <strong>🔐 Keamanan Sandi Akun</strong>
+              <div class="me-sub">Ubah sandi akun Anda agar tidak bisa dipakai sembarang orang</div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="new-account-password-input">Sandi Akun Baru (Min. 4 Karakter)</label>
+            <div style="display:flex; gap:8px;">
+              <input id="new-account-password-input" type="password" minlength="4" maxlength="64" placeholder="Masukkan sandi baru..." style="flex:1;" />
+              <button type="button" class="btn btn-primary btn-sm" id="btn-update-account-password">Simpan Sandi</button>
+            </div>
           </div>
         </div>
 
@@ -1710,6 +1768,7 @@
         "tickets": [],
         "reports": [],
         "vipAuditLogs": [],
+        "accountPasswords": {},
         "messages": {
                 "ai_assistant": [
                         {
@@ -1743,7 +1802,7 @@
                                 "id": "m1",
                                 "role": "bot",
                                 "sender": "PerisaiBot",
-                                "text": "Selamat datang di Obrolin v21 Stable! Terhubung otomatis ke Firebase Realtime Database dengan sandi 6 digit per server.",
+                                "text": "Selamat datang di Obrolin v21.9 Autonomous! Terhubung otomatis ke Firebase Realtime Database dengan sandi 6 digit per server.",
                                 "time": 1798169043497
                         }
                 ],
@@ -1860,6 +1919,7 @@
           tickets: Array.isArray(rawState.tickets) ? rawState.tickets.slice(0, 200) : [],
           reports: Array.isArray(rawState.reports) ? rawState.reports.slice(0, 200) : [],
           vipAuditLogs: Array.isArray(rawState.vipAuditLogs) ? rawState.vipAuditLogs.slice(0, 100) : [],
+          accountPasswords: rawState.accountPasswords && typeof rawState.accountPasswords === "object" ? rawState.accountPasswords : {},
           vipServerYear: (Number.isInteger(Number(rawState.vipServerYear)) && Number(rawState.vipServerYear) >= 2000 && Number(rawState.vipServerYear) <= 2100)
             ? Number(rawState.vipServerYear)
             : 2026,
@@ -2057,7 +2117,7 @@
       }
 
       const MIXED_PASS_REGEX = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{6}$/;
-      const SEND_COOLDOWN_MS = 35;
+      const SEND_COOLDOWN_MS = 15;
       let lastSendAt = 0;
 
       function secureEquals(a, b) {
@@ -2084,7 +2144,7 @@
       let showCipher = false;
       let activeReply = null; // { id, sender, text }
       function isOwnerAnonActive() {
-        return Boolean(currentUser && currentUser.isOwner && currentUser.anonMode);
+        return false;
       }
       let searchQuery = "";
       let isSending = false;
@@ -2192,12 +2252,13 @@
         }, 4000);
       }
 
-      // In-memory cache for decrypted messages & room keys (keeps scrolling & polling super light)
+      // In-memory cache for derived keys & decrypted messages (fast send & smooth scroll)
       const roomKeyCache = new Map();
+      const pbkdfKeyCache = new Map();
       const decryptCache = new Map();
-      const MAX_DECRYPT_CACHE = 400;
+      const MAX_DECRYPT_CACHE = 600;
+      const PBKDF2_ITERATIONS = 120000;
 
-      // AES-256-GCM Encryption
       function bytesToB64(bytes) {
         let bin = "";
         for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
@@ -2209,21 +2270,69 @@
         for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
         return out;
       }
-      async function getRoomKey(roomId) {
-        if (roomKeyCache.has(roomId)) return roomKeyCache.get(roomId);
+      function buildAadBytes(roomId, meta) {
+        const aadStr = [
+          String(roomId || ""),
+          String((meta && meta.sender) || ""),
+          String((meta && meta.time) || "")
+        ].join("|");
+        return new TextEncoder().encode(aadStr);
+      }
+      async function getLegacyRoomKey(roomId) {
+        const k = "legacy::" + roomId;
+        if (roomKeyCache.has(k)) return roomKeyCache.get(k);
         const raw = new TextEncoder().encode("OBROLIN_UNIFIED_E2EE::" + roomId);
         const hash = await crypto.subtle.digest("SHA-256", raw);
         const key = await crypto.subtle.importKey("raw", hash, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
-        roomKeyCache.set(roomId, key);
+        roomKeyCache.set(k, key);
         return key;
       }
-      async function encryptText(plain, roomId) {
+      async function getSaltedRoomKey(roomId, saltB64) {
+        const cacheKey = roomId + "::" + saltB64;
+        if (pbkdfKeyCache.has(cacheKey)) return pbkdfKeyCache.get(cacheKey);
+        const passKey = await crypto.subtle.importKey(
+          "raw",
+          new TextEncoder().encode("OBROLIN_V7_PBKDF2_KEY::" + roomId),
+          { name: "PBKDF2" },
+          false,
+          ["deriveKey"]
+        );
+        const key = await crypto.subtle.deriveKey(
+          {
+            name: "PBKDF2",
+            salt: b64ToBytes(saltB64),
+            iterations: PBKDF2_ITERATIONS,
+            hash: "SHA-256"
+          },
+          passKey,
+          { name: "AES-GCM", length: 256 },
+          false,
+          ["encrypt", "decrypt"]
+        );
+        if (pbkdfKeyCache.size > 250) pbkdfKeyCache.clear();
+        pbkdfKeyCache.set(cacheKey, key);
+        return key;
+      }
+      async function encryptText(plain, roomId, meta = null) {
         if (window.crypto && crypto.subtle) {
           try {
-            const key = await getRoomKey(roomId);
+            const salt = crypto.getRandomValues(new Uint8Array(16));
+            const saltB64 = bytesToB64(salt);
+            const key = await getSaltedRoomKey(roomId, saltB64);
             const iv = crypto.getRandomValues(new Uint8Array(12));
-            const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(plain));
-            return { alg: "AES-256-GCM", iv: bytesToB64(iv), ct: bytesToB64(new Uint8Array(ct)) };
+            const aad = buildAadBytes(roomId, meta);
+            const ct = await crypto.subtle.encrypt(
+              { name: "AES-GCM", iv, additionalData: aad, tagLength: 128 },
+              key,
+              new TextEncoder().encode(plain)
+            );
+            return {
+              alg: "AES-256-GCM-PBKDF2",
+              v: 2,
+              s: saltB64,
+              iv: bytesToB64(iv),
+              ct: bytesToB64(new Uint8Array(ct))
+            };
           } catch (_e) {}
         }
         return { alg: "BASE64-LOCAL", iv: "local", ct: btoa(unescape(encodeURIComponent(plain))) };
@@ -2235,11 +2344,22 @@
         const cacheKey = roomId + "::" + (msg.id || c.iv + ":" + c.ct.slice(0, 16));
         if (decryptCache.has(cacheKey)) return decryptCache.get(cacheKey);
         let result = "";
-        if (c.alg === "AES-256-GCM" && window.crypto && crypto.subtle) {
+        if ((c.alg === "AES-256-GCM-PBKDF2" || c.alg === "AES-256-GCM") && window.crypto && crypto.subtle) {
           try {
-            const key = await getRoomKey(roomId);
-            const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64ToBytes(c.iv) }, key, b64ToBytes(c.ct));
-            result = new TextDecoder().decode(pt);
+            if (c.alg === "AES-256-GCM-PBKDF2" && c.s) {
+              const key = await getSaltedRoomKey(roomId, c.s);
+              const aad = buildAadBytes(roomId, msg);
+              const pt = await crypto.subtle.decrypt(
+                { name: "AES-GCM", iv: b64ToBytes(c.iv), additionalData: aad, tagLength: 128 },
+                key,
+                b64ToBytes(c.ct)
+              );
+              result = new TextDecoder().decode(pt);
+            } else {
+              const key = await getLegacyRoomKey(roomId);
+              const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64ToBytes(c.iv) }, key, b64ToBytes(c.ct));
+              result = new TextDecoder().decode(pt);
+            }
           } catch (_e) { result = "[Dekripsi gagal]"; }
         } else {
           try { result = decodeURIComponent(escape(atob(c.ct))); } catch (_e) { result = "[Pesan]"; }
@@ -2279,8 +2399,10 @@
 
       function showScreen(name) {
         const introEl = document.getElementById("intro-screen");
+        const createPassEl = document.getElementById("create-password-screen");
         if (introEl) introEl.classList.toggle("active", name === "intro");
         document.getElementById("login-screen").classList.toggle("active", name === "login");
+        if (createPassEl) createPassEl.classList.toggle("active", name === "create-password");
         document.getElementById("app-shell").classList.toggle("active", name === "app");
         if (name === "intro") renderIntroPeople();
       }
@@ -2506,6 +2628,81 @@
         stopBtn.style.display = (active && currentUser && currentUser.isOwner) ? "inline-flex" : "none";
       }
 
+      const recentSenderTimestamps = new Map();
+
+      function detectDangerousThreat(text, senderName) {
+        const clean = String(text || "");
+        const low = clean.toLowerCase();
+        if (!clean.trim()) return null;
+
+        // 1. Rapid spam / flood burst detection (>= 5 messages in 2.5s)
+        const now = Date.now();
+        const key = String(senderName || "anon").toLowerCase();
+        const arr = (recentSenderTimestamps.get(key) || []).filter((t) => now - t < 2500);
+        arr.push(now);
+        recentSenderTimestamps.set(key, arr);
+        if (arr.length >= 5) {
+          return "Flood / spam pesan beruntun terdeteksi dari " + (senderName || "akun");
+        }
+
+        // 2. Script / XSS / event handler / code execution injection patterns
+        const dangerousPatterns = [
+          { re: /<\s*script\b/i, label: "Tag <script> berbahaya" },
+          { re: /javascript\s*:/i, label: "Skema javascript: URI" },
+          { re: /on(error|load|click|mouseover|focus|blur|submit)\s*=/i, label: "Event handler injeksi" },
+          { re: /\b(eval|function)\s*\(/i, label: "Eksekusi kode dinamis" },
+          { re: /document\.(cookie|write|domain)|localStorage\.clear\s*\(/i, label: "Akses/manipulasi sesi atau storage berbahaya" },
+          { re: /(__proto__|constructor\.prototype)/i, label: "Prototype pollution payload" },
+          { re: /(\bdrop\s+table\b|\bunion\s+select\b|\bor\s+1\s*=\s*1\b)/i, label: "Pola injeksi query berbahaya" }
+        ];
+        for (const item of dangerousPatterns) {
+          if (item.re.test(clean) || item.re.test(low)) {
+            return item.label + " terdeteksi";
+          }
+        }
+        return null;
+      }
+
+      function activateAutoLockdownAndAlert(reason, actorName, roomId) {
+        const safeReason = String(reason || "Aktivitas berbahaya terdeteksi").slice(0, 140);
+        const actor = String(actorName || "Tidak dikenal").slice(0, 40);
+        state.lockdown = true;
+        state.alert = {
+          active: true,
+          message: `OTOMATIS AKTIF: ${safeReason} (${actor})`
+        };
+        if (!Array.isArray(state.reports)) state.reports = [];
+        const now = Date.now();
+        state.reports.push({
+          id: "#SEC-" + Math.floor(1000 + Math.random() * 9000),
+          target: "Owner",
+          reporter: "PerisaiBot (Otomatis)",
+          recipient: "Owner & Seluruh Server",
+          subject: "🚨 Auto-Lockdown: " + safeReason,
+          message: `Sistem mendeteksi ancaman (${safeReason}) dari "${actor}" di ruang "${roomId || activeRoomId}". Global Lockdown dan Alert Bahaya diaktifkan otomatis.`,
+          createdAt: now,
+          validTimeStr: new Date(now).toLocaleString("id-ID", {
+            weekday: "short", day: "2-digit", month: "short", year: "numeric",
+            hour: "2-digit", minute: "2-digit", second: "2-digit"
+          }),
+          status: "Global Lockdown & Alert Aktif Otomatis",
+          botResponse: "PerisaiBot mengunci akses non-Owner dan menyalakan Alert Bahaya secara otomatis."
+        });
+        if (state.reports.length > 200) state.reports = state.reports.slice(-200);
+        saveState(true);
+        syncAlertUi();
+        enforceGuards();
+        if (currentUser) {
+          renderSidebar();
+          renderMessages();
+          if (currentUser.isOwner) {
+            renderOwnerReports();
+            renderVipAuditLogs();
+          }
+        }
+        showToast("🚨 Ancaman terdeteksi! Global Lockdown & Alert diaktifkan otomatis.");
+      }
+
       function enforceGuards() {
         document.getElementById("login-lockdown-banner").classList.toggle("active", Boolean(state.lockdown));
         if (state.lockdown && currentUser && !currentUser.isOwner) {
@@ -2588,10 +2785,7 @@
         const onlineAccounts = hasSelf
           ? rawOnline
           : [{ id: myUid, name: currentUser.name, isOwner: Boolean(currentUser.isOwner), lastSeen: Date.now() }, ...rawOnline];
-        const visibleOnlineAccounts = onlineAccounts.filter((u) => {
-          if (!u.isAnon) return true;
-          return currentUser && currentUser.isOwner && u.name.toLowerCase() === currentUser.name.toLowerCase();
-        });
+        const visibleOnlineAccounts = onlineAccounts.filter((u) => !u.isAnon);
         document.getElementById("online-users-count").textContent = String(visibleOnlineAccounts.length);
         if (visibleOnlineAccounts.length === 0) {
           const empty = document.createElement("div");
@@ -2851,18 +3045,22 @@
       }
 
       async function pushMsg(roomId, sender, role, text, ticketId = null, replyTo = null, skipBroadcast = false) {
-        if (!state.messages[roomId]) state.messages[roomId] = [];
+        if (!state.messages || typeof state.messages !== "object") state.messages = {};
+        if (!Array.isArray(state.messages[roomId])) state.messages[roomId] = [];
+        const ts = Date.now();
         const msgObj = {
-          id: "m_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-          sender, role, text, time: Date.now(), ticketId,
+          id: "m_" + ts + "_" + Math.random().toString(36).slice(2, 7),
+          sender, role, text, time: ts, ticketId,
           ...(replyTo ? { replyTo } : {})
         };
         state.messages[roomId].push(msgObj);
-        if (state.messages[roomId].length > 300) {
-          state.messages[roomId] = state.messages[roomId].slice(-300);
+        if (state.messages[roomId].length > 350) {
+          state.messages[roomId] = state.messages[roomId].slice(-350);
         }
         const cacheKey = roomId + "::" + msgObj.id;
         decryptCache.set(cacheKey, text);
+
+        // 1. Optimistic instant UI paint
         if (activeRoomId === roomId && !searchQuery) {
           const container = document.getElementById("messages-list");
           if (container) {
@@ -2876,16 +3074,18 @@
             container.scrollTop = container.scrollHeight;
           }
         }
+
+        // 2. Immediate local persistence & fast sync trigger
         saveState(!skipBroadcast);
-        try {
-          const cipher = await encryptText(text, roomId);
+        scheduleFirebasePush(25);
+
+        // 3. Encrypt in background without blocking subsequent message sends
+        encryptText(text, roomId, { sender: msgObj.sender, time: msgObj.time }).then((cipher) => {
           msgObj.cipher = cipher;
           delete msgObj.text;
           storageSet(STORAGE_KEY, JSON.stringify(state));
-          scheduleFirebasePush(80);
-        } catch (_e) {
-          // Pertahankan pesan teks jika enkripsi gagal agar pengiriman tetap stabil
-        }
+          scheduleFirebasePush(35);
+        }).catch(() => {});
       }
 
       function openDM(targetName) {
@@ -3112,7 +3312,75 @@
         });
       });
 
-      function completeLogin(name, isOwner) {
+      function generateSalt() {
+        const arr = new Uint8Array(12);
+        if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(arr);
+        else for (let i = 0; i < arr.length; i++) arr[i] = Math.floor(Math.random() * 256);
+        return Array.from(arr, (b) => b.toString(16).padStart(2, "0")).join("");
+      }
+
+      async function hashAccountPassword(password, salt) {
+        const payload = salt + "::" + String(password);
+        if (window.crypto && crypto.subtle) {
+          try {
+            const baseKey = await crypto.subtle.importKey(
+              "raw",
+              new TextEncoder().encode(String(password)),
+              { name: "PBKDF2" },
+              false,
+              ["deriveBits"]
+            );
+            const bits = await crypto.subtle.deriveBits(
+              {
+                name: "PBKDF2",
+                salt: new TextEncoder().encode("OBROLIN_ACCT_SALT::" + String(salt)),
+                iterations: PBKDF2_ITERATIONS,
+                hash: "SHA-256"
+              },
+              baseKey,
+              256
+            );
+            return Array.from(new Uint8Array(bits), (b) => b.toString(16).padStart(2, "0")).join("");
+          } catch (_e) {
+            const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(payload));
+            return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("");
+          }
+        }
+        let h = 2166136261;
+        for (let i = 0; i < payload.length; i++) {
+          h ^= payload.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return (h >>> 0).toString(16);
+      }
+
+      async function verifyOrRegisterAccount(name, rawPassword) {
+        const cleanName = String(name || "").trim();
+        const pass = String(rawPassword || "");
+        if (!cleanName) return { ok: false, msg: "Nama akun wajib diisi." };
+        if (pass.length < 4) return { ok: false, msg: "Sandi akun minimal 4 karakter." };
+
+        const acctKey = cleanName.toLowerCase();
+        if (!state.accountPasswords || typeof state.accountPasswords !== "object") {
+          state.accountPasswords = {};
+        }
+        const existing = state.accountPasswords[acctKey];
+        if (existing && existing.hash && existing.salt) {
+          const candidateHash = await hashAccountPassword(pass, existing.salt);
+          if (!secureEquals(candidateHash, existing.hash)) {
+            return { ok: false, msg: "❌ Sandi salah! Akun ini sudah memiliki sandi dan tidak dapat dipakai sembarang orang." };
+          }
+          return { ok: true, isNew: false };
+        }
+
+        const salt = generateSalt();
+        const hash = await hashAccountPassword(pass, salt);
+        state.accountPasswords[acctKey] = { salt, hash, updatedAt: Date.now() };
+        saveState(true);
+        return { ok: true, isNew: true };
+      }
+
+      async function completeLogin(name, isOwner) {
         if (!isOwner && state.lockdown) { showToast("🔒 Global Lockdown aktif."); return; }
         const sanc = !isOwner ? getSanction(name) : null;
         if (sanc && sanc.type === "banned") { showToast("🚫 Akun ini diban."); return; }
@@ -3138,10 +3406,21 @@
         announcePrivilegedServerEntry(activeRoomId);
       }
 
-      document.getElementById("login-form-guest").addEventListener("submit", (e) => {
+      document.getElementById("login-form-guest").addEventListener("submit", async (e) => {
         e.preventDefault();
         const val = document.getElementById("guest-name-input").value.trim() || ("Tamu_" + Math.floor(100 + Math.random() * 900));
-        completeLogin(val, secureEquals(val, OWNER_CODE));
+        const passVal = document.getElementById("guest-password-input").value;
+        if (secureEquals(val, OWNER_CODE)) {
+          await completeLogin("Devlin", true);
+          return;
+        }
+        const auth = await verifyOrRegisterAccount(val, passVal);
+        if (!auth.ok) {
+          showToast(auth.msg);
+          return;
+        }
+        await completeLogin(val, false);
+        if (auth.isNew) showToast("🔐 Sandi akun berhasil didaftarkan untuk " + val + ".");
       });
       const usernameInp = document.getElementById("username-input");
       const passwordInp = document.getElementById("password-input");
@@ -3151,12 +3430,23 @@
           passwordInp.required = !isOwnerUser;
         });
       }
-      document.getElementById("login-form-user").addEventListener("submit", (e) => {
+      document.getElementById("login-form-user").addEventListener("submit", async (e) => {
         e.preventDefault();
         const val = document.getElementById("username-input").value.trim();
+        const passVal = document.getElementById("password-input").value;
         if (!val) return;
         const isOwnerMatch = secureEquals(val, OWNER_CODE);
-        completeLogin(isOwnerMatch ? "Devlin" : val, isOwnerMatch);
+        if (isOwnerMatch) {
+          await completeLogin("Devlin", true);
+          return;
+        }
+        const auth = await verifyOrRegisterAccount(val, passVal);
+        if (!auth.ok) {
+          showToast(auth.msg);
+          return;
+        }
+        await completeLogin(val, false);
+        if (auth.isNew) showToast("🔐 Sandi akun berhasil didaftarkan untuk " + val + ".");
       });
       document.getElementById("login-form-owner").addEventListener("submit", (e) => {
         e.preventDefault();
@@ -3277,6 +3567,13 @@
         }
         const txt = msgInput.value.trim().slice(0, 2000);
         if (!txt) return;
+        const threatReason = !currentUser.isOwner ? detectDangerousThreat(txt, currentUser.name) : null;
+        if (threatReason) {
+          msgInput.value = "";
+          autoResizeInput();
+          activateAutoLockdownAndAlert(threatReason, currentUser.name, activeRoomId);
+          return;
+        }
         lastSendAt = nowTs;
         isSending = true;
         msgInput.value = "";
@@ -3307,23 +3604,23 @@
           }
           if (activeRoomId === "ai_assistant" || /^@ai\s+/i.test(txt)) {
             const q = txt.replace(/^@ai\s+/i, "");
-            setTimeout(() => pushMsg(activeRoomId, "ObrolinAI", "ai", aiReply(q)), 220);
+            setTimeout(() => { pushMsg(activeRoomId, "ObrolinAI", "ai", aiReply(q)); }, 60);
           } else if (activeRoomId === "bot_perisai" || /^@perisai\s*/i.test(txt)) {
             const q = txt.replace(/^@perisai\s*/i, "");
-            setTimeout(() => pushMsg(activeRoomId, "PerisaiBot", "bot", perisaiReply(q)), 220);
+            setTimeout(() => { pushMsg(activeRoomId, "PerisaiBot", "bot", perisaiReply(q)); }, 60);
           } else if (activeRoomId === "bot_pemburu" || /^@pemburu\s+/i.test(txt)) {
             const q = txt.replace(/^@pemburu\s+/i, "");
             const info = pemburuReply(q);
             if (info) {
-              setTimeout(() => pushMsg(activeRoomId, "PemburuBot", "bot", info), 220);
+              setTimeout(() => { pushMsg(activeRoomId, "PemburuBot", "bot", info); }, 60);
             } else {
               const tk = { id: "#BUG-" + Math.floor(1000 + Math.random() * 9000), status: "Diproses", progress: 45 };
               state.tickets.push(tk);
-              await pushMsg(activeRoomId, "PemburuBot", "bot", `Tiket ${tk.id} dibuat otomatis untuk laporan Anda.`, tk.id);
+              pushMsg(activeRoomId, "PemburuBot", "bot", `Tiket ${tk.id} dibuat otomatis untuk laporan Anda.`, tk.id);
               setTimeout(() => {
                 tk.progress = 100; tk.status = "Selesai"; saveState(true);
                 if (activeRoomId === "bot_pemburu") renderMessages();
-              }, 1600);
+              }, 900);
             }
           }
         } finally {
@@ -3617,6 +3914,29 @@
       document.querySelectorAll("[data-close-modal]").forEach((btn) => {
         btn.addEventListener("click", () => document.getElementById(btn.dataset.closeModal).classList.remove("active"));
       });
+      const updateAcctPassBtn = document.getElementById("btn-update-account-password");
+      if (updateAcctPassBtn) {
+        updateAcctPassBtn.addEventListener("click", async () => {
+          if (!currentUser) {
+            showToast("Silakan login terlebih dahulu.");
+            return;
+          }
+          const inp = document.getElementById("new-account-password-input");
+          const newPass = inp ? inp.value : "";
+          if (newPass.length < 4) {
+            showToast("Sandi akun baru minimal 4 karakter.");
+            return;
+          }
+          const acctKey = String(currentUser.name || "").toLowerCase();
+          const salt = generateSalt();
+          const hash = await hashAccountPassword(newPass, salt);
+          if (!state.accountPasswords || typeof state.accountPasswords !== "object") state.accountPasswords = {};
+          state.accountPasswords[acctKey] = { salt, hash, updatedAt: Date.now() };
+          saveState(true);
+          if (inp) inp.value = "";
+          showToast("🔐 Sandi akun " + currentUser.name + " berhasil diperbarui.");
+        });
+      }
       document.getElementById("btn-theme-dark").addEventListener("click", () => document.body.classList.remove("light-theme"));
       document.getElementById("btn-theme-light").addEventListener("click", () => document.body.classList.add("light-theme"));
       document.querySelectorAll("[data-font]").forEach((b) => {
@@ -3891,34 +4211,6 @@
         renderMessages();
       });
 
-      const secretOwnerTrigger = document.getElementById("owner-panel-secret-trigger");
-      if (secretOwnerTrigger) {
-        secretOwnerTrigger.addEventListener("dblclick", () => {
-          if (!currentUser || !currentUser.isOwner) return;
-          const sc = document.getElementById("owner-stealth-card");
-          if (sc) sc.style.display = sc.style.display === "none" ? "flex" : "none";
-        });
-      }
-      document.getElementById("btn-toggle-owner-anon").addEventListener("click", () => {
-        if (!currentUser || !currentUser.isOwner) {
-          showToast("Hanya Owner yang dapat mengatur visibilitas.");
-          return;
-        }
-        currentUser.anonMode = !currentUser.anonMode;
-        storageSet(SESSION_KEY, JSON.stringify(currentUser));
-        const uid = "u_" + currentUser.name.toLowerCase().replace(/[^a-z0-9_]/g, "_");
-        if (currentUser.anonMode) {
-          if (state.onlineUsers && state.onlineUsers[uid]) {
-            state.onlineUsers[uid] = { ...state.onlineUsers[uid], isAnon: true, isOwner: false, lastSeen: Date.now() };
-          }
-          showToast("🔒 Visibilitas diperbarui (tersembunyi).");
-        } else {
-          state.onlineUsers[uid] = { id: uid, name: currentUser.name, isOwner: true, isAnon: false, lastSeen: Date.now() };
-          showToast("👑 Visibilitas diperbarui (tampil).");
-        }
-        saveState(true);
-        renderSidebar();
-      });
       document.getElementById("btn-toggle-lockdown").addEventListener("click", () => {
         state.lockdown = !state.lockdown;
         saveState(true);
@@ -4024,6 +4316,55 @@
 
       const goLoginBtn = document.getElementById("btn-go-login");
       if (goLoginBtn) goLoginBtn.addEventListener("click", () => showScreen("login"));
+      const openCreatePassBtn = document.getElementById("btn-open-create-password");
+      if (openCreatePassBtn) openCreatePassBtn.addEventListener("click", () => showScreen("create-password"));
+      const backToLoginCreateBtn = document.getElementById("btn-back-to-login-from-create");
+      if (backToLoginCreateBtn) backToLoginCreateBtn.addEventListener("click", () => showScreen("login"));
+
+      const createPassForm = document.getElementById("create-password-form");
+      if (createPassForm) {
+        createPassForm.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const acctType = document.getElementById("create-pass-type").value;
+          const rawName = document.getElementById("create-pass-account-input").value.trim();
+          const pass1 = document.getElementById("create-pass-new-input").value;
+          const pass2 = document.getElementById("create-pass-confirm-input").value;
+
+          if (!rawName) {
+            showToast("Nama akun / username wajib diisi.");
+            return;
+          }
+          if (secureEquals(rawName, OWNER_CODE) || rawName.toLowerCase() === "devlin") {
+            showToast("Akun Owner memakai sandi Owner di kolom username/owner, tidak dibuat di halaman ini.");
+            return;
+          }
+          if (pass1.length < 4) {
+            showToast("Kata sandi minimal 4 karakter.");
+            return;
+          }
+          if (pass1 !== pass2) {
+            showToast("❌ Konfirmasi kata sandi tidak cocok.");
+            return;
+          }
+
+          const acctKey = rawName.toLowerCase();
+          if (!state.accountPasswords || typeof state.accountPasswords !== "object") {
+            state.accountPasswords = {};
+          }
+          if (state.accountPasswords[acctKey] && state.accountPasswords[acctKey].hash) {
+            showToast("⚠️ Akun ini sudah memiliki kata sandi. Silakan masuk di halaman Login.");
+            return;
+          }
+
+          const salt = generateSalt();
+          const hash = await hashAccountPassword(pass1, salt);
+          state.accountPasswords[acctKey] = { salt, hash, accountType: acctType, updatedAt: Date.now() };
+          saveState(true);
+          createPassForm.reset();
+          showToast("🔐 Kata sandi akun " + rawName + " berhasil dibuat!");
+          await completeLogin(rawName, false);
+        });
+      }
       const backIntroBtn = document.getElementById("btn-back-intro");
       if (backIntroBtn) backIntroBtn.addEventListener("click", () => showScreen("intro"));
 
@@ -4075,6 +4416,33 @@
           }
         });
       }
+
+      // Autonomous self-healing & watchdog loop
+      setInterval(() => {
+        try {
+          if (!state || typeof state !== "object") {
+            state = defaultState();
+          }
+          if (state.typingUsers && typeof state.typingUsers === "object") {
+            const now = Date.now();
+            Object.keys(state.typingUsers).forEach((k) => {
+              const entry = state.typingUsers[k];
+              if (!entry || (entry.until && entry.until < now)) {
+                delete state.typingUsers[k];
+              }
+            });
+          }
+          if (state.alert && state.alert.active) {
+            syncAlertUi();
+          }
+          if (state.lockdown) {
+            enforceGuards();
+          }
+          if (navigator.onLine && firebaseStatus === "offline" && !firebasePullInFlight) {
+            pullStateFromFirebase(false);
+          }
+        } catch (_e) {}
+      }, 15000);
 
       // Boot
       renderIntroPeople();

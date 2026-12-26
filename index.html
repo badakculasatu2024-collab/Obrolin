@@ -7,7 +7,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Obrolin v21.14 Ultra Fast — 1 Obrolan Global Penghubung &amp; 1 Obrolan Server per Server</title>
+  <title>Obrolin v21.15 Ultra Stable — 1 Obrolan Global Penghubung &amp; 1 Obrolan Server per Server</title>
   <style>
     :root {
       --bg-app: #0b1120;
@@ -995,6 +995,24 @@
       font-size: 0.7rem;
       color: var(--text-muted);
     }
+
+    .verified-blue-check {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #1d9bf0;
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 900;
+      line-height: 1;
+      vertical-align: middle;
+      margin-left: 3px;
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25);
+      flex-shrink: 0;
+    }
   </style>
 </head>
 <body class="font-normal">
@@ -1090,7 +1108,7 @@
         <div class="intro-section-title">👑 Daftar Owner &amp; VIP Resmi</div>
         <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:2px;">Owner Utama:</div>
         <div id="intro-owner-list" class="vip-owner-list">
-          <span class="person-pill owner">👑 Devlin (Owner)</span>
+          <span class="person-pill owner">👑 DKG <span class="verified-blue-check" title="Terverifikasi">✓</span> (Owner)</span>
         </div>
         <div style="font-size:0.8rem; color:var(--text-muted); margin-top:6px; margin-bottom:2px;">Daftar Akun VIP:</div>
         <div id="intro-vip-list" class="vip-owner-list"></div>
@@ -1111,7 +1129,7 @@
         <div class="brand-left">
           <div class="brand-logo">O</div>
           <div>
-            <div class="brand-title">Obrolin v21.14 Ultra Fast</div>
+            <div class="brand-title">Obrolin v21.15 Ultra Stable</div>
             <div class="brand-sub">E2EE AES-256-GCM • Bot • Owner • Online Sync</div>
           </div>
         </div>
@@ -1351,7 +1369,7 @@
           <div class="owner-profile-hero">
             <div id="owner-profile-avatar" class="owner-profile-avatar-ring">👑</div>
             <div style="min-width:0; flex:1;">
-              <div id="owner-profile-name" style="font-size:1.08rem; font-weight:800;">Devlin (Owner)</div>
+              <div id="owner-profile-name" style="font-size:1.08rem; font-weight:800;">DKG <span class="verified-blue-check" title="Terverifikasi">✓</span> (Owner)</div>
               <div id="owner-profile-tagline" class="me-sub">🎊 Pengendali Utama Server • Akses Penuh VIP, Lockdown, Pengumuman &amp; Alert</div>
             </div>
           </div>
@@ -1802,7 +1820,7 @@
                                 "id": "m1",
                                 "role": "bot",
                                 "sender": "PerisaiBot",
-                                "text": "Selamat datang di Obrolin v21.14 Ultra Fast! Terhubung otomatis ke Firebase Realtime Database dengan sandi 6 digit per server.",
+                                "text": "Selamat datang di Obrolin v21.15 Ultra Stable! Terhubung otomatis ke Firebase Realtime Database dengan sandi 6 digit per server.",
                                 "time": 1798169043497
                         }
                 ],
@@ -2091,6 +2109,18 @@
             return;
           }
           if (remoteRev > localRev) {
+            const localMsgs = (state && state.messages && typeof state.messages === "object") ? state.messages : {};
+            const mergedMsgs = { ...(normalized.messages || {}) };
+            Object.keys(localMsgs).forEach((rid) => {
+              const lArr = Array.isArray(localMsgs[rid]) ? localMsgs[rid] : [];
+              const rArr = Array.isArray(mergedMsgs[rid]) ? mergedMsgs[rid] : [];
+              if (lArr.length > rArr.length) {
+                const seenIds = new Set(rArr.map((m) => m && m.id).filter(Boolean));
+                const extra = lArr.filter((m) => m && m.id && !seenIds.has(m.id));
+                mergedMsgs[rid] = rArr.concat(extra).slice(-350);
+              }
+            });
+            normalized.messages = mergedMsgs;
             state = normalized;
             if (currentUser && currentUser.isOwner && currentUser.anonMode && state.onlineUsers) {
               const uid = "u_" + currentUser.name.toLowerCase().replace(/[^a-z0-9_]/g, "_");
@@ -2625,8 +2655,15 @@
         const sTkt = document.getElementById("owner-stat-tickets");
 
         if (pName) {
-          const baseNm = (currentUser && currentUser.isOwner) ? currentUser.name : "Devlin";
-          pName.textContent = `👑✨ ${baseNm} (Owner Utama) ✨👑`;
+          const baseNm = (currentUser && currentUser.isOwner) ? String(currentUser.name || "DKG").slice(0, 32) : "DKG";
+          pName.textContent = "";
+          pName.appendChild(document.createTextNode(`👑✨ ${baseNm} `));
+          const vc = document.createElement("span");
+          vc.className = "verified-blue-check";
+          vc.title = "Terverifikasi";
+          vc.textContent = "✓";
+          pName.appendChild(vc);
+          pName.appendChild(document.createTextNode(" (Owner Utama) ✨👑"));
         }
         if (pAvatar) {
           const baseNm = (currentUser && currentUser.isOwner) ? currentUser.name : "DV";
@@ -2770,6 +2807,7 @@
         const badgeWrap = document.getElementById("my-role-badge");
         badgeWrap.textContent = "";
         if (currentUser.isOwner) {
+          const vc = document.createElement("span"); vc.className = "verified-blue-check"; vc.title = "Terverifikasi"; vc.textContent = "✓"; badgeWrap.appendChild(vc);
           const b = document.createElement("span"); b.className = "badge badge-owner"; b.textContent = "👑 OWNER"; badgeWrap.appendChild(b);
         } else if (isVip(currentUser.name)) {
           const b = document.createElement("span"); b.className = "badge badge-vip"; b.textContent = "⭐ VIP"; badgeWrap.appendChild(b);
@@ -2845,6 +2883,7 @@
           if (u.isAnon && isSelf) {
             const ab = document.createElement("span"); ab.className = "badge badge-e2ee"; ab.textContent = "ONLINE"; left.appendChild(ab);
           } else if (u.isOwner && !u.isAnon) {
+            const vc = document.createElement("span"); vc.className = "verified-blue-check"; vc.title = "Terverifikasi"; vc.textContent = "✓"; left.appendChild(vc);
             const ob = document.createElement("span"); ob.className = "badge badge-owner"; ob.textContent = "OWNER"; left.appendChild(ob);
           } else if (isVip(u.name)) {
             const vb = document.createElement("span"); vb.className = "badge badge-vip"; vb.textContent = "VIP"; left.appendChild(vb);
@@ -2974,6 +3013,7 @@
         top.className = "msg-meta-top";
         const sn = document.createElement("span"); sn.className = "msg-sender"; sn.textContent = m.sender; top.appendChild(sn);
         if (m.role === "owner") {
+          const vc = document.createElement("span"); vc.className = "verified-blue-check"; vc.title = "Terverifikasi"; vc.textContent = "✓"; top.appendChild(vc);
           const b = document.createElement("span"); b.className = "badge badge-owner"; b.textContent = "OWNER"; top.appendChild(b);
         } else if (m.role === "bot" || m.role === "ai") {
           const b = document.createElement("span"); b.className = "badge badge-bot"; b.textContent = m.role.toUpperCase(); top.appendChild(b);
@@ -3444,7 +3484,7 @@
         const val = document.getElementById("guest-name-input").value.trim() || ("Tamu_" + Math.floor(100 + Math.random() * 900));
         const passVal = document.getElementById("guest-password-input").value;
         if (secureEquals(val, OWNER_CODE)) {
-          await completeLogin("Devlin", true);
+          await completeLogin("DKG", true);
           return;
         }
         const auth = await verifyOrRegisterAccount(val, passVal);
@@ -3470,7 +3510,7 @@
         if (!val) return;
         const isOwnerMatch = secureEquals(val, OWNER_CODE);
         if (isOwnerMatch) {
-          await completeLogin("Devlin", true);
+          await completeLogin("DKG", true);
           return;
         }
         const auth = await verifyOrRegisterAccount(val, passVal);
@@ -3484,7 +3524,7 @@
       document.getElementById("login-form-owner").addEventListener("submit", (e) => {
         e.preventDefault();
         const code = document.getElementById("owner-code-input").value.trim();
-        if (secureEquals(code, OWNER_CODE)) completeLogin("Devlin", true);
+        if (secureEquals(code, OWNER_CODE)) completeLogin("DKG", true);
         else showToast("Kode Owner salah.");
       });
 
@@ -3738,7 +3778,7 @@
       function isOwnerCurrentlyActive() {
         const users = Object.values(state.onlineUsers || {});
         const cutoff = Date.now() - 1000 * 60 * 5; // aktif 5 menit terakhir
-        return users.some((u) => u && (u.isOwner || String(u.name || "").toLowerCase() === "devlin" || String(u.name || "").toLowerCase() === "devlin.2122") && !u.isAnon && (!u.lastSeen || u.lastSeen >= cutoff));
+        return users.some((u) => u && (u.isOwner || String(u.name || "").toLowerCase() === "dkg" || String(u.name || "").toLowerCase() === "devlin.2122") && !u.isAnon && (!u.lastSeen || u.lastSeen >= cutoff));
       }
 
       function renderOwnerReports() {
@@ -3832,7 +3872,7 @@
             recipient = "Sistem (PerisaiBot & ObrolinAI)";
             botResponse = `Laporan ${id} ("${subject}") telah diterima dan langsung dijawab oleh Sistem pada ${validTimeStr}. PerisaiBot & ObrolinAI mencatat laporan Anda untuk penanganan otomatis.`;
           } else {
-            recipient = "Owner (Devlin)";
+            recipient = "Owner (DKG ✓)";
             if (!ownerActive) {
               status = "Ditindaklanjuti Bot (Owner Tidak Aktif)";
               botResponse = `Saat ini Owner sedang tidak aktif. Bot (PerisaiBot) langsung menindaklanjuti laporan ${id} ("${subject}") dan memasukkannya ke daftar pengaduan prioritas Owner pada ${validTimeStr}.`;
@@ -4367,7 +4407,7 @@
             showToast("Nama akun / username wajib diisi.");
             return;
           }
-          if (secureEquals(rawName, OWNER_CODE) || rawName.toLowerCase() === "devlin") {
+          if (secureEquals(rawName, OWNER_CODE) || (rawName.toLowerCase() === "dkg" || rawName.toLowerCase() === "devlin")) {
             showToast("Akun Owner memakai sandi Owner di kolom username/owner, tidak dibuat di halaman ini.");
             return;
           }
@@ -4491,17 +4531,21 @@
         } catch (_e) {}
       });
 
-      // Boot
-      renderIntroPeople();
-      startCloudPolling();
-      enforceGuards();
-      if (currentUser) {
-        showScreen("app");
-        syncAlertUi(); syncAnnouncementUi(); syncServerEntryEventUi();
-        renderSidebar();
-        renderMessages();
-      } else {
-        showScreen("intro");
+      // Boot with safe error isolation
+      try {
+        renderIntroPeople();
+        startCloudPolling();
+        enforceGuards();
+        if (currentUser) {
+          showScreen("app");
+          syncAlertUi(); syncAnnouncementUi(); syncServerEntryEventUi();
+          renderSidebar();
+          renderMessages();
+        } else {
+          showScreen("intro");
+        }
+      } catch (_bootErr) {
+        showScreen(currentUser ? "app" : "intro");
       }
     })();
   </script>

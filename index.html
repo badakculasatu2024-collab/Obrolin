@@ -1744,6 +1744,22 @@
     <button type="button" id="festive-entry-close" class="btn btn-sm" aria-label="Tutup notifikasi">✕</button>
   </div>
 
+  <div id="second-owner-portal" class="screen-overlay" style="z-index:120;" aria-label="Portal Owner Kedua">
+    <form id="second-owner-portal-form" class="auth-card">
+      <div class="brand-row">
+        <div class="brand-left"><div class="brand-logo">👑</div><div><div class="brand-title">Portal Owner Kedua</div><div class="brand-sub">Verifikasi tambahan diperlukan</div></div></div>
+      </div>
+      <p style="color:var(--text-muted);font-size:.9rem;line-height:1.5;">Kode Owner utama valid. Masukkan kata sandi verifikasi kedua untuk mengambil alih sesi Owner aktif.</p>
+      <div class="form-group">
+        <label class="form-label" for="second-owner-password">Password Verifikasi Kedua</label>
+        <input id="second-owner-password" type="password" autocomplete="off" placeholder="Masukkan password kedua" required />
+      </div>
+      <div id="second-owner-attempt-info" style="font-size:.82rem;color:var(--text-muted);">Kesempatan: 3 kali percobaan.</div>
+      <button type="submit" class="btn btn-owner">🔐 Verifikasi & Masuk</button>
+      <button type="button" id="second-owner-cancel" class="btn">Batalkan Login</button>
+    </form>
+  </div>
+
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
   <script>
@@ -1866,6 +1882,9 @@
         "accountPasswords": {},
         "secondOwnerFailedAttempts": 0,
         "secondOwnerFrozen": false,
+        "ownerTakeoverAt": 0,
+        "ownerTakeoverNoticeAt": 0,
+        "secondOwnerWarningAt": 0,
         "messages": {
                 "ai_assistant": [
                         {
@@ -2035,6 +2054,9 @@
             : null,
           secondOwnerFailedAttempts: Number.isFinite(Number(rawState.secondOwnerFailedAttempts)) ? Number(rawState.secondOwnerFailedAttempts) : 0,
           secondOwnerFrozen: Boolean(rawState.secondOwnerFrozen),
+          ownerTakeoverAt: Number(rawState.ownerTakeoverAt) || 0,
+          ownerTakeoverNoticeAt: Number(rawState.ownerTakeoverNoticeAt) || 0,
+          secondOwnerWarningAt: Number(rawState.secondOwnerWarningAt) || 0,
           typingUsers: rawState.typingUsers && typeof rawState.typingUsers === "object" ? rawState.typingUsers : {},
           rev: Number.isFinite(Number(rawState.rev)) ? Number(rawState.rev) : 1
         };
@@ -2054,11 +2076,16 @@
         try {
           const raw = storageGet(SESSION_KEY);
           const parsed = raw ? JSON.parse(raw) : null;
-          if (parsed && parsed.isOwner === true) {
-            const nm = parsed.isSecondOwner ? "DKG_2" : "DKG";
-            const sanc = getSanction(nm);
-            if (sanc && sanc.type === "banned" && sanc.permanent) return null;
-            return { name: nm, isOwner: true, isSecondOwner: Boolean(parsed.isSecondOwner), anonMode: false };
+          if (parsed && typeof parsed.name === "string" && parsed.name.trim()) {
+            const isOwner = parsed.isOwner === true;
+            const nm = isOwner ? (parsed.isSecondOwner ? "DKG_2" : "DKG") : parsed.name.trim().slice(0, 32);
+            const sanc = !isOwner ? getSanction(nm) : null;
+            if ((sanc && sanc.type === "banned") || (isOwner && sanc && sanc.type === "banned" && sanc.permanent)) return null;
+            return {
+              name: nm, isOwner, isSecondOwner: Boolean(isOwner && parsed.isSecondOwner), anonMode: false,
+              ownerSessionAt: Number(parsed.ownerSessionAt) || 0,
+              lastSecondOwnerWarningAt: Number(parsed.lastSecondOwnerWarningAt) || 0
+            };
           }
           return null;
         } catch (_e) {
@@ -2190,6 +2217,17 @@
           setSyncStatus("live");
           if (!remote || typeof remote !== "object") return;
           const normalized = normalizeIncomingState(remote);
+          // Security control fields must be observed independently of the general data revision.
+          // Otherwise a device with a larger local rev could ignore a valid remote takeover.
+          const remoteTakeoverAt = Number(normalized.ownerTakeoverAt) || 0;
+          const remoteWarningAt = Number(normalized.secondOwnerWarningAt) || 0;
+          const localTakeoverAt = Number(state.ownerTakeoverAt) || 0;
+          const localWarningAt = Number(state.secondOwnerWarningAt) || 0;
+          if (remoteTakeoverAt > localTakeoverAt) state.ownerTakeoverAt = remoteTakeoverAt;
+          if (remoteWarningAt > localWarningAt) state.secondOwnerWarningAt = remoteWarningAt;
+          if (remoteTakeoverAt > localTakeoverAt || remoteWarningAt > localWarningAt) {
+            enforceGuards();
+          }
           const localRev = Number(state.rev) || 0;
           const remoteRev = Number(normalized.rev) || 0;
           if (remoteRev <= localRev) {
@@ -2401,6 +2439,17 @@
           };
           storageSet(STORAGE_KEY, JSON.stringify(state));
         }
+        if (window.__obrolinOwnerHeartbeat) clearInterval(window.__obrolinOwnerHeartbeat);
+        window.__obrolinOwnerHeartbeat = setInterval(() => {
+          if (!currentUser || !currentUser.isOwner || document.hidden) return;
+          const uid = "u_" + String(currentUser.name || "DKG").toLowerCase().replace(/[^a-z0-9_]/g, "_");
+          if (!state.onlineUsers || typeof state.onlineUsers !== "object") state.onlineUsers = {};
+          state.onlineUsers[uid] = {
+            id: uid, name: currentUser.name, isOwner: true,
+            isSecondOwner: Boolean(currentUser.isSecondOwner), isAnon: false, lastSeen: Date.now()
+          };
+          saveState(true);
+        }, 5000);
         pullStateFromFirebase(false);
         if (firebaseSyncTimer) clearInterval(firebaseSyncTimer);
         firebaseSyncTimer = setInterval(() => {
@@ -2895,13 +2944,6 @@
 
       function enforceGuards() {
         document.getElementById("login-lockdown-banner").classList.toggle("active", Boolean(state.lockdown));
-        if (currentUser && !currentUser.isOwner) {
-          currentUser = null;
-          storageSet(SESSION_KEY, "");
-          showScreen("login");
-          showToast("👑 Hanya 1 akun Owner yang bisa masuk ke Obrolin.");
-          return;
-        }
         if (state.lockdown && currentUser && !currentUser.isOwner) {
           currentUser = null;
           storageSet(SESSION_KEY, "");
@@ -2910,6 +2952,23 @@
           return;
         }
         if (!currentUser) return;
+        if (currentUser.isOwner && !currentUser.isSecondOwner &&
+            Number(state.secondOwnerWarningAt || 0) > Number(currentUser.ownerSessionAt || 0) &&
+            Number(state.secondOwnerWarningAt || 0) > Number(currentUser.lastSecondOwnerWarningAt || 0)) {
+          currentUser.lastSecondOwnerWarningAt = Number(state.secondOwnerWarningAt);
+          showToast("⚠️ PERINGATAN KEAMANAN: Login Owner kedua dibatalkan setelah 3 kali password verifikasi salah.");
+        }
+        if (currentUser.isOwner && !currentUser.isSecondOwner &&
+            Number(state.ownerTakeoverAt || 0) > Number(currentUser.ownerSessionAt || 0)) {
+          const uid = "u_" + String(currentUser.name || "").toLowerCase().replace(/[^a-z0-9_]/g, "_");
+          if (state.onlineUsers && state.onlineUsers[uid]) delete state.onlineUsers[uid];
+          currentUser = null;
+          storageSet(SESSION_KEY, "");
+          saveState(true);
+          showScreen("login");
+          showToast("⚠️ Sesi Anda diakhiri: Owner kedua berhasil mengambil alih Obrolin.");
+          return;
+        }
         const sanc = !currentUser.isOwner ? getSanction(currentUser.name) : null;
         if (sanc && sanc.type === "banned") {
           currentUser = null;
@@ -3705,85 +3764,110 @@
       }
 
       function isFirstOwnerActiveOrRegistered() {
+        const now = Date.now();
         const users = Object.values(state.onlineUsers || {});
-        const activeFirst = users.some((u) => u && u.isOwner && String(u.name || "").toLowerCase() === "dkg");
-        const hasSession = Boolean(currentUser && currentUser.isOwner && String(currentUser.name || "").toLowerCase() === "dkg");
-        return activeFirst || hasSession;
+        const activeOwner = users.some((u) => u && u.isOwner && !u.isSecondOwner &&
+          String(u.name || "").toLowerCase() === "dkg" &&
+          now - (Number(u.lastSeen) || 0) < 20000);
+        const hasFirstOwnerSession = Boolean(currentUser && currentUser.isOwner && !currentUser.isSecondOwner);
+        return activeOwner || hasFirstOwnerSession;
+      }
+
+      function beginOwnerLogin() {
+        if (currentUser && currentUser.isOwner && currentUser.isSecondOwner) {
+          showToast("👑 Sesi Owner kedua sedang aktif di perangkat ini.");
+          return;
+        }
+        if (isFirstOwnerActiveOrRegistered()) {
+          if (state.secondOwnerFrozen || (Number(state.secondOwnerFailedAttempts) || 0) >= 3) {
+            showToast("🚫 Login Owner kedua dibatalkan setelah 3 percobaan gagal.");
+            return;
+          }
+          openSecondOwnerPortal();
+          return;
+        }
+        completeLogin("DKG", true);
+      }
+
+      function openSecondOwnerPortal() {
+        const portal = document.getElementById("second-owner-portal");
+        const pass = document.getElementById("second-owner-password");
+        if (pass) pass.value = "";
+        const info = document.getElementById("second-owner-attempt-info");
+        if (info) info.textContent = `Kesempatan tersisa: ${Math.max(0, 3 - (Number(state.secondOwnerFailedAttempts) || 0))} kali.`;
+        if (portal) portal.classList.add("active");
+        if (pass) setTimeout(() => pass.focus(), 50);
+      }
+
+      function cancelSecondOwnerPortal() {
+        const portal = document.getElementById("second-owner-portal");
+        if (portal) portal.classList.remove("active");
+        const pass = document.getElementById("second-owner-password");
+        if (pass) pass.value = "";
+        showScreen("login");
       }
 
       async function handleSecondOwnerLoginAttempt(inputCode) {
-        if (state.secondOwnerFrozen || (Number(state.secondOwnerFailedAttempts) || 0) >= 2) {
+        if (state.secondOwnerFrozen || (Number(state.secondOwnerFailedAttempts) || 0) >= 3) {
           state.secondOwnerFrozen = true;
           saveState(true);
-          showToast("❄️ Percobaan login Owner kedua dibekukan (batas maksimal 2x percobaan).");
+          showToast("❄️ Login Owner kedua dibatalkan setelah 3 percobaan gagal.");
+          cancelSecondOwnerPortal();
           return false;
         }
         if (secureEquals(inputCode, OWNER_SECOND_CODE)) {
-          // Ban permanen Owner pertama (DKG)
-          if (!state.sanctions || typeof state.sanctions !== "object") state.sanctions = {};
-          state.sanctions["dkg"] = {
-            type: "banned",
-            permanent: true,
-            reason: "Digantikan oleh Owner kedua",
-            at: Date.now()
-          };
-          if (state.onlineUsers && typeof state.onlineUsers === "object") {
-            Object.keys(state.onlineUsers).forEach((k) => {
-              const u = state.onlineUsers[k];
-              if (u && String(u.name || "").toLowerCase() === "dkg") {
-                delete state.onlineUsers[k];
-              }
-            });
-          }
+          const takeoverAt = Date.now();
+          state.ownerTakeoverAt = takeoverAt;
+          state.ownerTakeoverNoticeAt = takeoverAt;
           state.secondOwnerFailedAttempts = 0;
           state.secondOwnerFrozen = false;
-          currentUser = { name: "DKG_2", isOwner: true, isSecondOwner: true, anonMode: false };
-          storageSet(SESSION_KEY, JSON.stringify(currentUser));
-          const uid2 = "u_dkg_2";
           if (!state.onlineUsers || typeof state.onlineUsers !== "object") state.onlineUsers = {};
-          state.onlineUsers[uid2] = {
-            id: uid2,
-            name: "DKG_2",
-            isOwner: true,
-            isSecondOwner: true,
-            isAnon: false,
-            lastSeen: Date.now()
-          };
+          Object.keys(state.onlineUsers).forEach((k) => {
+            const u = state.onlineUsers[k];
+            if (u && u.isOwner && !u.isSecondOwner) delete state.onlineUsers[k];
+          });
+          currentUser = { name: "DKG_2", isOwner: true, isSecondOwner: true, anonMode: false, ownerSessionAt: takeoverAt, lastSecondOwnerWarningAt: 0 };
+          storageSet(SESSION_KEY, JSON.stringify(currentUser));
+          state.onlineUsers.u_dkg_2 = { id: "u_dkg_2", name: "DKG_2", isOwner: true, isSecondOwner: true, isAnon: false, lastSeen: takeoverAt };
           saveState(true);
+          document.getElementById("second-owner-portal").classList.remove("active");
           showScreen("app");
           enforceGuards();
           syncAlertUi(); syncAnnouncementUi(); syncServerEntryEventUi();
           renderSidebar();
           renderMessages();
-          showToast("👑 Akses Owner utuh diberikan kepada Owner kedua! Owner pertama diban permanen.");
+          showToast("👑 Owner kedua berhasil masuk. Sesi Owner pertama telah diakhiri.");
           announcePrivilegedServerEntry(activeRoomId);
           return true;
         }
 
         state.secondOwnerFailedAttempts = (Number(state.secondOwnerFailedAttempts) || 0) + 1;
-        if (state.secondOwnerFailedAttempts >= 2) {
+        const attempts = state.secondOwnerFailedAttempts;
+        if (attempts >= 3) {
           state.secondOwnerFrozen = true;
+          state.secondOwnerWarningAt = Date.now();
           saveState(true);
-          showToast("❄️ Password 2 salah (2/2). Percobaan login Owner kedua langsung dibekukan!");
-        } else {
-          saveState(true);
-          showToast("❌ Password 2 salah (1/2). Gagal lebih dari 2 kali akan langsung membekukan percobaan.");
+          cancelSecondOwnerPortal();
+          showToast("🚫 Login Owner kedua dibatalkan setelah 3 kali password salah. Peringatan dikirim kepada Owner pertama.");
+          return false;
         }
+        saveState(true);
+        const info = document.getElementById("second-owner-attempt-info");
+        if (info) info.textContent = `Password salah. Kesempatan tersisa: ${3 - attempts} kali.`;
+        const pass = document.getElementById("second-owner-password");
+        if (pass) { pass.value = ""; pass.focus(); }
+        showToast(`❌ Password verifikasi salah (${attempts}/3).`);
         return false;
       }
 
       async function completeLogin(name, isOwner) {
-        if (!isOwner) {
-          showToast("👑 Hanya 1 akun Owner yang diizinkan masuk ke Obrolin.");
-          return;
-        }
-        const ownerName = "DKG";
-        name = ownerName;
+        name = isOwner ? "DKG" : String(name || "").trim().slice(0, 32);
+        if (!name) { showToast("Nama akun wajib diisi."); return; }
         if (!isOwner && state.lockdown) { showToast("🔒 Global Lockdown aktif."); return; }
         const sanc = !isOwner ? getSanction(name) : null;
         if (sanc && sanc.type === "banned") { showToast("🚫 Akun ini diban."); return; }
         const prevAnon = Boolean(currentUser && currentUser.isOwner && currentUser.anonMode);
-        currentUser = { name, isOwner, anonMode: isOwner ? prevAnon : false };
+        currentUser = { name, isOwner: Boolean(isOwner), isSecondOwner: false, anonMode: isOwner ? prevAnon : false, ownerSessionAt: isOwner ? Date.now() : 0, lastSecondOwnerWarningAt: 0 };
         storageSet(SESSION_KEY, JSON.stringify(currentUser));
         if (!state.onlineUsers || typeof state.onlineUsers !== "object") state.onlineUsers = {};
         const uid = "u_" + name.toLowerCase().replace(/[^a-z0-9_]/g, "_");
@@ -3807,16 +3891,15 @@
       document.getElementById("login-form-guest").addEventListener("submit", async (e) => {
         e.preventDefault();
         const val = document.getElementById("guest-name-input").value.trim();
-        const passVal = document.getElementById("guest-password-input").value.trim();
-        if (secureEquals(val, OWNER_SECOND_CODE) || secureEquals(passVal, OWNER_SECOND_CODE)) {
-          await handleSecondOwnerLoginAttempt(secureEquals(passVal, OWNER_SECOND_CODE) ? passVal : val);
-          return;
-        }
+        const passVal = document.getElementById("guest-password-input").value;
         if (secureEquals(val, OWNER_CODE) || secureEquals(passVal, OWNER_CODE)) {
-          await completeLogin("DKG", true);
+          beginOwnerLogin();
           return;
         }
-        showToast("👑 Hanya 1 akun Owner yang bisa masuk ke Obrolin.");
+        if (!val || val.length > 28) { showToast("Nama panggilan wajib diisi (maksimal 28 karakter)."); return; }
+        const auth = await verifyOrRegisterAccount(val, passVal);
+        if (!auth.ok) { showToast(auth.msg); return; }
+        await completeLogin(val, false);
       });
       const usernameInp = document.getElementById("username-input");
       const passwordInp = document.getElementById("password-input");
@@ -3829,37 +3912,32 @@
       document.getElementById("login-form-user").addEventListener("submit", async (e) => {
         e.preventDefault();
         const val = document.getElementById("username-input").value.trim();
-        const passVal = document.getElementById("password-input").value.trim();
+        const passVal = document.getElementById("password-input").value;
         if (!val && !passVal) return;
-        if (secureEquals(val, OWNER_SECOND_CODE) || secureEquals(passVal, OWNER_SECOND_CODE)) {
-          await handleSecondOwnerLoginAttempt(secureEquals(passVal, OWNER_SECOND_CODE) ? passVal : val);
+        if (secureEquals(val, OWNER_CODE) || secureEquals(passVal, OWNER_CODE)) {
+          beginOwnerLogin();
           return;
         }
-        const isOwnerMatch = secureEquals(val, OWNER_CODE) || secureEquals(passVal, OWNER_CODE);
-        if (isOwnerMatch) {
-          await completeLogin("DKG", true);
-          return;
-        }
-        showToast("👑 Hanya 1 akun Owner yang bisa masuk ke Obrolin.");
+        if (!val) { showToast("Username wajib diisi."); return; }
+        const auth = await verifyOrRegisterAccount(val, passVal);
+        if (!auth.ok) { showToast(auth.msg); return; }
+        await completeLogin(val, false);
       });
       document.getElementById("login-form-owner").addEventListener("submit", async (e) => {
         e.preventDefault();
         const code = document.getElementById("owner-code-input").value.trim();
         if (secureEquals(code, OWNER_CODE)) {
-          const sancFirst = getSanction("DKG");
-          if (sancFirst && sancFirst.type === "banned" && sancFirst.permanent) {
-            showToast("🚫 Owner pertama (DKG) telah diban permanen.");
-            return;
-          }
-          await completeLogin("DKG", true);
-          return;
-        }
-        if (isFirstOwnerActiveOrRegistered() || state.secondOwnerFrozen || (Number(state.secondOwnerFailedAttempts) || 0) > 0 || secureEquals(code, OWNER_SECOND_CODE)) {
-          await handleSecondOwnerLoginAttempt(code);
+          beginOwnerLogin();
           return;
         }
         showToast("Kode Owner salah.");
       });
+
+      document.getElementById("second-owner-portal-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        await handleSecondOwnerLoginAttempt(document.getElementById("second-owner-password").value);
+      });
+      document.getElementById("second-owner-cancel").addEventListener("click", cancelSecondOwnerPortal);
 
       // Sidebar & Long-Press
       document.querySelector(".sidebar-scroll").addEventListener("click", (e) => {
@@ -4879,6 +4957,11 @@
             saveState(true);
           }
         }
+        if (currentUser && currentUser.isOwner && state.onlineUsers) {
+          const uid = "u_" + String(currentUser.name || "DKG").toLowerCase().replace(/[^a-z0-9_]/g, "_");
+          delete state.onlineUsers[uid];
+          saveState(true);
+        }
         currentUser = null;
         storageSet(SESSION_KEY, "");
         activeReply = null;
@@ -4989,7 +5072,14 @@
             return;
           }
 
-          showToast("👑 Hanya 1 akun Owner yang bisa masuk ke Obrolin. Pembuatan akun non-Owner dinonaktifkan.");
+          const salt = generateSalt();
+          const hash = await hashAccountPassword(pass1, salt);
+          state.accountPasswords[acctKey] = { salt, hash, updatedAt: Date.now(), type: acctType };
+          saveState(true);
+          document.getElementById("create-pass-account-input").value = "";
+          document.getElementById("create-pass-new-input").value = "";
+          document.getElementById("create-pass-confirm-input").value = "";
+          await completeLogin(rawName, false);
         });
       }
       const backIntroBtn = document.getElementById("btn-back-intro");
